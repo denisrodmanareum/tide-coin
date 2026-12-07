@@ -4,113 +4,327 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TIDE COIN</title>
-<meta name="description" content="TIDE COIN — 양자 이후 시대를 위한 포스트-양자 보안 디지털 자산 컨셉">
+<meta name="description" content="TIDE COIN (Tidecoin, TDC) — Falcon-512 post-quantum cryptocurrency since 2020. Price, explorer, rich list, exchanges.">
+<link rel="icon" href="tide_mark.svg" type="image/svg+xml">
 <script>self.ModelViewerElement = { meshoptDecoderLocation: 'https://cdn.jsdelivr.net/npm/meshoptimizer@0.22.0/meshopt_decoder.js' };</script>
 <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
 <style>
-  :root { --bg:#04080f; --panel:#0a1422; --line:#14304a; --ink:#d8e6f3; --dim:#7f97ad; --cyan:#3ef0ff; --teal:#19c7a8; }
+  :root { --bg:#030608; --panel:#0a1216; --line:#15282c; --ink:#dcebea; --dim:#7d9896; --teal:#19e6c8; --up:#19e6a0; --down:#ff5d6c; }
   * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.7 "Pretendard","Segoe UI",system-ui,sans-serif;
-    background-image:
-      linear-gradient(rgba(62,240,255,.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(62,240,255,.04) 1px, transparent 1px);
-    background-size:40px 40px; }
-  a { color:var(--cyan); }
-  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
-  header { display:grid; grid-template-columns:1.1fr 1fr; gap:24px; align-items:center; min-height:88vh; }
-  h1 { font-size:clamp(48px,8vw,96px); letter-spacing:.12em; margin:0; line-height:1;
-    background:linear-gradient(90deg,#fff,var(--cyan) 60%,var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .tag { font-family:ui-monospace,Consolas,monospace; color:var(--teal); letter-spacing:.2em; font-size:13px; }
-  .lead { color:var(--dim); font-size:18px; max-width:46ch; }
-  model-viewer { width:100%; height:min(70vh,560px); background:radial-gradient(circle at 50% 55%, rgba(62,240,255,.18), transparent 60%);
-    --poster-color:transparent; }
-  section { padding:72px 0; border-top:1px solid var(--line); }
-  h2 { font-size:28px; margin:0 0 8px; }
+    background-image:linear-gradient(rgba(25,230,200,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(25,230,200,.035) 1px,transparent 1px);
+    background-size:32px 32px; }
+  body.en .ko, body:not(.en) .en { display:none !important; }
+  a { color:var(--teal); text-decoration:none; } a:hover { text-decoration:underline; }
+  .wrap { max-width:1140px; margin:0 auto; padding:0 24px; }
+  .mono { font-family:ui-monospace,Consolas,monospace; }
+  nav { position:sticky; top:0; z-index:9; background:rgba(3,6,8,.85); backdrop-filter:blur(8px); border-bottom:1px solid var(--line); }
+  nav .wrap { display:flex; align-items:center; gap:20px; height:60px; }
+  nav .brand { display:flex; align-items:center; gap:10px; font-weight:800; letter-spacing:.12em; color:var(--ink); }
+  nav .brand img { width:30px; height:30px; }
+  nav .links { display:flex; gap:18px; margin-left:auto; font-size:14px; }
+  nav .links a { color:var(--dim); }
+  button, .btn { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--teal); background:transparent; color:var(--teal); padding:8px 16px; display:inline-block; }
+  .btn.solid { background:var(--teal); color:#002a24; font-weight:700; }
+  #lang { padding:4px 12px; font-size:13px; }
+  header { display:grid; grid-template-columns:1.05fr 1fr; gap:24px; align-items:center; min-height:calc(92vh - 60px); }
+  h1 { font-size:clamp(52px,8vw,100px); letter-spacing:.1em; margin:0; line-height:1; color:#fff; }
+  h1 span { color:var(--teal); }
+  .tag { font:13px ui-monospace,Consolas,monospace; color:var(--teal); letter-spacing:.18em; }
+  .lead { color:var(--dim); font-size:18px; max-width:48ch; }
+  .cta { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }
+  model-viewer { width:100%; height:min(68vh,560px); background:radial-gradient(circle at 50% 55%,rgba(25,230,200,.16),transparent 60%); --poster-color:transparent; }
+  section { padding:64px 0; border-top:1px solid var(--line); scroll-margin-top:60px; }
+  h2 { font-size:28px; margin:0 0 6px; }
   h2 small { display:block; font:13px ui-monospace,Consolas,monospace; color:var(--teal); letter-spacing:.2em; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-top:24px; }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
-  .card h3 { margin:0 0 6px; font-size:17px; color:var(--cyan); }
+  .note { color:var(--dim); font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px; margin-top:22px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px 20px; }
+  .card h3 { margin:0 0 6px; font-size:16px; color:var(--teal); }
   .card p { margin:0; color:var(--dim); font-size:15px; }
-  table { width:100%; border-collapse:collapse; margin-top:24px; font-size:15px; }
-  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  .stat .k { color:var(--dim); font-size:13px; }
+  .stat .v { font:700 26px ui-monospace,Consolas,monospace; color:#fff; }
+  .stat .s { font:13px ui-monospace,Consolas,monospace; }
+  .up { color:var(--up); } .down { color:var(--down); }
+  .coinhead { display:flex; align-items:center; gap:10px; margin-bottom:6px; font-weight:700; }
+  .coinhead img { width:24px; height:24px; border-radius:50%; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); }
   th { color:var(--teal); font-weight:600; }
-  td.num { font-family:ui-monospace,Consolas,monospace; }
-  ol.timeline { list-style:none; padding:0; margin:24px 0 0; border-left:2px solid var(--line); }
-  ol.timeline li { padding:0 0 18px 20px; position:relative; }
-  ol.timeline li::before { content:""; position:absolute; left:-7px; top:8px; width:12px; height:12px; border-radius:50%; background:var(--cyan); box-shadow:0 0 12px var(--cyan); }
-  ol.timeline b { font-family:ui-monospace,Consolas,monospace; color:var(--cyan); margin-right:8px; }
-  footer { padding:40px 0 60px; color:var(--dim); font-size:13px; border-top:1px solid var(--line); }
-  @media (max-width:800px) { header { grid-template-columns:1fr; padding-top:40px; } }
+  td.r, th.r { text-align:right; }
+  td.addr { font-family:ui-monospace,Consolas,monospace; word-break:break-all; }
+  .bar { display:flex; height:14px; border-radius:7px; overflow:hidden; margin:18px 0 8px; background:var(--line); }
+  .bar i { display:block; height:100%; }
+  .legend { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; color:var(--dim); }
+  .legend b { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:6px; vertical-align:middle; }
+  form.search { display:flex; gap:10px; margin-top:20px; }
+  form.search input { flex:1; font:15px ui-monospace,Consolas,monospace; padding:12px 14px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+  form.search input:focus { outline:2px solid var(--teal); }
+  .progress { height:8px; background:var(--line); border-radius:4px; overflow:hidden; margin-top:8px; }
+  .progress i { display:block; height:100%; background:var(--teal); }
+  ol.timeline { list-style:none; padding:0; margin:22px 0 0; border-left:2px solid var(--line); }
+  ol.timeline li { padding:0 0 16px 20px; position:relative; }
+  ol.timeline li::before { content:""; position:absolute; left:-7px; top:9px; width:12px; height:12px; background:var(--teal); }
+  ol.timeline b { font-family:ui-monospace,Consolas,monospace; color:var(--teal); margin-right:8px; }
+  .ex { display:flex; flex-direction:column; gap:10px; }
+  .ex .pairs { font:13px ui-monospace,Consolas,monospace; color:var(--ink); }
+  footer { padding:36px 0 56px; color:var(--dim); font-size:13px; border-top:1px solid var(--line); }
+  @media (max-width:860px) { header { grid-template-columns:1fr; padding-top:24px; } nav .links { display:none; } }
 </style>
 </head>
 <body>
+
+<nav><div class="wrap">
+  <a class="brand" href="#"><img src="tide_mark.svg" alt="">TIDE COIN</a>
+  <div class="links">
+    <a href="#price"><span class="ko">시세</span><span class="en">Price</span></a>
+    <a href="#network"><span class="ko">네트워크</span><span class="en">Network</span></a>
+    <a href="#explorer"><span class="ko">조회</span><span class="en">Explorer</span></a>
+    <a href="#richlist"><span class="ko">지갑 랭킹</span><span class="en">Rich List</span></a>
+    <a href="#tech"><span class="ko">기술</span><span class="en">Technology</span></a>
+    <a href="#exchanges"><span class="ko">거래소</span><span class="en">Exchanges</span></a>
+  </div>
+  <button id="lang" type="button" aria-label="Switch language"><span class="ko">EN</span><span class="en">한국어</span></button>
+</div></nav>
+
 <div class="wrap">
 
 <header>
   <div>
-    <div class="tag">POST-QUANTUM DIGITAL ASSET · CONCEPT</div>
-    <h1>TIDE COIN</h1>
-    <p class="lead">양자컴퓨터라는 조류가 밀려와도 무너지지 않는 자산.
-      TIDE는 NIST 표준 격자(lattice) 기반 서명과 해시 기반 백업 서명을 처음부터 기본값으로 쓰는
-      포스트-양자(Post-Quantum) 디지털 자산 컨셉입니다.</p>
-    <p class="tag">ML-DSA · ML-KEM · SLH-DSA · HYBRID</p>
+    <div class="tag">TIDECOIN · TDC · POST-QUANTUM SINCE 2020</div>
+    <h1>TIDE <span>COIN</span></h1>
+    <p class="lead ko">양자컴퓨터라는 조류가 밀려와도 무너지지 않는 코인.
+      TIDE는 2020년 12월 제네시스 블록부터 모든 트랜잭션을 NIST가 선정한 격자 기반
+      <b>Falcon-512</b> 서명으로 처리해 왔습니다. 옮길 것도, 고칠 것도 없습니다.</p>
+    <p class="lead en">A coin built to stand when the quantum tide comes in.
+      Since its genesis block in December 2020, every TIDE transaction has been signed with
+      NIST-selected lattice signature <b>Falcon-512</b>. Nothing to migrate.</p>
+    <div class="cta">
+      <a class="btn solid" href="https://www.tidecoin.exchange" target="_blank" rel="noopener">TIDECOIN.EXCHANGE ↗</a>
+      <a class="btn" href="#explorer"><span class="ko">블록·지갑 조회</span><span class="en">Block & wallet lookup</span></a>
+    </div>
   </div>
-  <model-viewer src="tide_coin.glb" alt="TIDE COIN 3D 모델"
-    camera-orbit="-90deg 80deg auto" camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="24deg" shadow-intensity="1"
+  <model-viewer src="tide_coin.glb" alt="TIDE COIN 3D"
+    camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="24deg" shadow-intensity="1"
     environment-image="neutral" exposure="1.1" tone-mapping="aces" touch-action="pan-y"></model-viewer>
 </header>
 
-<section>
-  <h2><small>01 · THE THREAT</small>왜 지금 양자보안인가</h2>
+<section id="price">
+  <h2><small>01 · MARKET</small><span class="ko">현재 시세</span><span class="en">Live price</span></h2>
+  <p class="note"><span class="ko">CoinGecko 기준 · 60초마다 자동 갱신</span><span class="en">via CoinGecko · refreshes every 60s</span> · <span id="priceTime" class="mono">-</span></p>
   <div class="grid">
-    <div class="card"><h3>Shor 알고리즘</h3><p>충분히 큰 양자컴퓨터는 오늘날 대부분의 블록체인이 쓰는 ECDSA·Ed25519의 개인키를 공개키로부터 계산해낼 수 있습니다.</p></div>
-    <div class="card"><h3>Harvest Now, Decrypt Later</h3><p>공격자는 지금 암호화된 트래픽과 공개키를 수집해 두었다가, 양자컴퓨터가 준비되는 날 한꺼번에 해독합니다. 블록체인은 모든 기록이 영구 공개됩니다.</p></div>
-    <div class="card"><h3>노출된 공개키</h3><p>한 번이라도 송금한 주소는 공개키가 체인에 남습니다. 양자 시대에는 그 자체가 공격면이 됩니다.</p></div>
+    <div class="card stat">
+      <div class="coinhead"><img src="tide_mark.svg" alt="">TIDE (TDC)</div>
+      <div class="v" id="tdcKrw">-</div>
+      <div class="s" id="tdcUsd">-</div>
+      <div class="s" id="tdcChg">-</div>
+    </div>
+    <div class="card stat">
+      <div class="coinhead"><img src="https://coin-images.coingecko.com/coins/images/5/thumb/dogecoin.png" alt="">DOGE</div>
+      <div class="v" id="dogeKrw">-</div>
+      <div class="s" id="dogeUsd">-</div>
+      <div class="s" id="dogeChg">-</div>
+    </div>
+    <div class="card stat">
+      <div class="coinhead">TDC / DOGE</div>
+      <div class="v" id="tdcDoge">-</div>
+      <div class="s ko">1 TDC 당 DOGE (환산)</div><div class="s en">DOGE per 1 TDC (derived)</div>
+    </div>
+    <div class="card stat">
+      <div class="coinhead"><span class="ko">시가총액 (유통량 기준)</span><span class="en">Market cap (circulating)</span></div>
+      <div class="v" id="mcapKrw">-</div>
+      <div class="s" id="mcapUsd">-</div>
+    </div>
   </div>
 </section>
 
-<section>
-  <h2><small>02 · ARCHITECTURE</small>TIDE의 3중 방파제</h2>
+<section id="network">
+  <h2><small>02 · NETWORK</small><span class="ko">네트워크 현황</span><span class="en">Network status</span></h2>
+  <p class="note"><span class="ko">explorer.tidecoin.org 스냅샷</span><span class="en">Snapshot from explorer.tidecoin.org</span> · <span id="dataTime" class="mono">-</span></p>
   <div class="grid">
-    <div class="card"><h3>① ML-DSA 하이브리드 서명</h3><p>모든 트랜잭션은 ML-DSA-65(FIPS 204, 구 Dilithium)와 Ed25519로 이중 서명합니다. 둘 중 하나만 살아 있어도 위조는 불가능합니다.</p></div>
-    <div class="card"><h3>② ML-KEM 노드 통신</h3><p>노드 간 P2P 채널은 ML-KEM-768(FIPS 203, 구 Kyber) + X25519 하이브리드 키 교환으로 수집-후-해독 공격을 차단합니다.</p></div>
-    <div class="card"><h3>③ SLH-DSA 콜드 리커버리</h3><p>격자 가정과 무관한 해시 기반 SLH-DSA(FIPS 205, 구 SPHINCS+)를 복구 키로 등록해, 격자 암호에 결함이 발견돼도 자산을 옮길 수 있습니다.</p></div>
-    <div class="card"><h3>④ 크립토 애자일리티</h3><p>서명 알고리즘 ID를 주소 포맷에 포함해, FN-DSA(FIPS 206, Falcon) 등 더 작은 서명이 확정되면 하드포크 없이 교체할 수 있습니다.</p></div>
+    <div class="card stat"><div class="k"><span class="ko">블록 높이</span><span class="en">Block height</span></div><div class="v" id="nBlock">-</div></div>
+    <div class="card stat"><div class="k"><span class="ko">유통량 / 최대 21,000,000</span><span class="en">Supply / max 21,000,000</span></div><div class="v" id="nSupply">-</div>
+      <div class="progress"><i id="nMined" style="width:0"></i></div><div class="s" id="nMinedPct">-</div></div>
+    <div class="card stat"><div class="k"><span class="ko">해시레이트</span><span class="en">Hashrate</span></div><div class="v" id="nHash">-</div></div>
+    <div class="card stat"><div class="k"><span class="ko">난이도 · 피어</span><span class="en">Difficulty · peers</span></div><div class="v" id="nDiff">-</div><div class="s" id="nPeers">-</div></div>
   </div>
 </section>
 
-<section>
-  <h2><small>03 · TRADE-OFFS</small>크기의 대가</h2>
-  <p class="lead">양자내성에는 비용이 따릅니다. 서명과 키가 커지므로 TIDE는 서명 집계와 블록 압축을 전제로 설계됩니다.</p>
+<section id="explorer">
+  <h2><small>03 · EXPLORER</small><span class="ko">블록 · 트랜잭션 · 지갑 조회</span><span class="en">Block · transaction · wallet lookup</span></h2>
+  <form class="search" method="post" action="https://explorer.tidecoin.org/search" target="_blank">
+    <input name="search" required autocomplete="off" placeholder="Block height / block hash / tx hash / address (T…)" aria-label="search">
+    <button class="btn solid" type="submit"><span class="ko">조회</span><span class="en">Search</span></button>
+  </form>
+  <p class="note">
+    <a href="https://explorer.tidecoin.org/" target="_blank" rel="noopener"><span class="ko">최신 블록</span><span class="en">Latest blocks</span> ↗</a> ·
+    <a href="https://explorer.tidecoin.org/movement" target="_blank" rel="noopener"><span class="ko">대량 이동</span><span class="en">Movement</span> ↗</a> ·
+    <a href="https://explorer.tidecoin.org/network" target="_blank" rel="noopener"><span class="ko">노드 분포</span><span class="en">Network peers</span> ↗</a> ·
+    <a href="https://explorer.tidecoin.org/info" target="_blank" rel="noopener">API ↗</a>
+  </p>
+</section>
+
+<section id="richlist">
+  <h2><small>04 · RICH LIST</small><span class="ko">지갑 랭킹 Top 25</span><span class="en">Top 25 wallets</span></h2>
+  <div class="bar" id="distBar"></div>
+  <div class="legend" id="distLegend"></div>
+  <div style="overflow-x:auto;margin-top:18px">
   <table>
-    <tr><th>알고리즘</th><th>용도</th><th>공개키 (B)</th><th>서명 / 암호문 (B)</th><th>양자내성</th></tr>
-    <tr><td>Ed25519</td><td>기존 서명</td><td class="num">32</td><td class="num">64</td><td>✕</td></tr>
-    <tr><td>ML-DSA-65</td><td>기본 서명</td><td class="num">1,952</td><td class="num">3,309</td><td>✓</td></tr>
-    <tr><td>FN-DSA-512</td><td>차기 후보</td><td class="num">897</td><td class="num">~666</td><td>✓</td></tr>
-    <tr><td>SLH-DSA-128s</td><td>복구 키</td><td class="num">32</td><td class="num">7,856</td><td>✓</td></tr>
-    <tr><td>ML-KEM-768</td><td>키 교환</td><td class="num">1,184</td><td class="num">1,088</td><td>✓</td></tr>
+    <thead><tr><th>#</th><th><span class="ko">주소</span><span class="en">Address</span></th><th class="r"><span class="ko">잔액 (TDC)</span><span class="en">Balance (TDC)</span></th><th class="r">%</th><th class="r"><span class="ko">평가액 (원)</span><span class="en">Value (USD)</span></th></tr></thead>
+    <tbody id="richBody"><tr><td colspan="5" class="note">-</td></tr></tbody>
   </table>
+  </div>
+  <p class="note"><a href="https://explorer.tidecoin.org/richlist" target="_blank" rel="noopener"><span class="ko">전체 Top 100 보기</span><span class="en">Full Top 100</span> ↗</a></p>
 </section>
 
-<section>
-  <h2><small>04 · TIMELINE</small>표준과 마감 시한</h2>
+<section id="threat">
+  <h2><small>05 · THE THREAT</small><span class="ko">왜 양자보안인가</span><span class="en">Why post-quantum</span></h2>
+  <div class="grid">
+    <div class="card"><h3>Shor's algorithm</h3>
+      <p class="ko">충분한 규모의 양자컴퓨터는 비트코인 등 대부분의 체인이 쓰는 ECDSA 개인키를 공개키로부터 계산해낼 수 있습니다.</p>
+      <p class="en">A large enough quantum computer can derive ECDSA private keys — used by Bitcoin and most chains — from public keys.</p></div>
+    <div class="card"><h3>Harvest Now, Decrypt Later</h3>
+      <p class="ko">블록체인의 공개키는 영원히 공개돼 있습니다. 지금 수집해 두고, 양자컴퓨터가 준비되는 날 털어갈 수 있습니다.</p>
+      <p class="en">Blockchain public keys are public forever. Collect them today, drain them on Q-Day.</p></div>
+    <div class="card"><h3>~5.9M BTC</h3>
+      <p class="ko">비트코인의 약 25%가 양자 취약 주소 형식에 있으며, P2PK 주소 등 일부는 이전 자체가 불가능합니다.</p>
+      <p class="en">About 25% of BTC sits in quantum-vulnerable address formats; some, like P2PK, can never migrate.</p></div>
+  </div>
   <ol class="timeline">
-    <li><b>2024.08</b>NIST, FIPS 203(ML-KEM)·204(ML-DSA)·205(SLH-DSA) 최종 승인</li>
-    <li><b>2026.10</b>NIST IR 8547 최종본 — 양자 취약 공개키 알고리즘 전환 로드맵 확정</li>
-    <li><b>2030</b>RSA·ECDSA·Ed25519 등 양자 취약 공개키 알고리즘 사용 중단 권고(deprecated)</li>
-    <li><b>2035</b>NIST 표준 하에서 사용 금지(disallowed) — TIDE는 이 날을 이미 지나온 상태로 시작합니다</li>
+    <li><b>2020.12.27</b><span class="ko">TIDE 제네시스 — 첫 블록부터 Falcon-512 서명</span><span class="en">TIDE genesis — Falcon-512 from block one</span></li>
+    <li><b>2024.08</b><span class="ko">NIST, FIPS 203(ML-KEM)·204(ML-DSA) 표준 확정</span><span class="en">NIST finalizes FIPS 203 (ML-KEM) and 204 (ML-DSA)</span></li>
+    <li><b>2030</b><span class="ko">NIST IR 8547 — ECDSA 등 양자 취약 공개키 알고리즘 사용 중단 권고</span><span class="en">NIST IR 8547 — quantum-vulnerable public-key algorithms deprecated</span></li>
+    <li><b>2035</b><span class="ko">NIST 표준 하 사용 금지. TIDE는 10년 앞서 도착했습니다</span><span class="en">Disallowed under NIST standards. TIDE got there ten years early</span></li>
   </ol>
 </section>
 
+<section id="tech">
+  <h2><small>06 · TECHNOLOGY</small><span class="ko">풀스택 포스트-양자</span><span class="en">Full-stack post-quantum</span></h2>
+  <div class="grid">
+    <div class="card"><h3>Falcon-512 <span class="note">LIVE</span></h3>
+      <p class="ko">NTRU 격자 기반 서명(FN-DSA, FIPS 206 예정). 최대 666바이트로 NIST 격자 서명 중 가장 작고, 정수 에뮬레이션으로 부동소수점 사이드채널을 제거했습니다.</p>
+      <p class="en">NTRU-lattice signatures (FN-DSA, FIPS 206 pending). At most 666 bytes, the smallest NIST lattice signature, with integer emulation to remove floating-point side channels.</p></div>
+    <div class="card"><h3>ML-KEM-512 P2P <span class="note">LIVE</span></h3>
+      <p class="ko">노드 간 통신의 키 교환을 FIPS 203 ML-KEM으로 대체해, 네트워크 트래픽까지 양자내성으로 암호화합니다.</p>
+      <p class="en">Node-to-node key exchange replaced with FIPS 203 ML-KEM, so even network traffic is quantum-resistant.</p></div>
+    <div class="card"><h3>PQHD Wallet <span class="note">LIVE</span></h3>
+      <p class="ko">ECDSA xpub에 의존하는 BIP-32 대신, 하드닝 전용·SHA-512 KDF 기반 포스트-양자 HD 지갑 파생.</p>
+      <p class="en">Hardened-only, SHA-512 KDF HD derivation instead of ECDSA-xpub BIP-32.</p></div>
+    <div class="card"><h3>Crypto agility <span class="note">BUILT</span></h3>
+      <p class="ko">Falcon-1024, ML-DSA-44/65/87까지 5종 서명 구현 완료. 하나가 깨져도 합의 업그레이드로 대체 알고리즘을 활성화합니다.</p>
+      <p class="en">Five schemes implemented: Falcon-512/1024 and ML-DSA-44/65/87. If one breaks, another activates via consensus upgrade.</p></div>
+    <div class="card"><h3>YespowerTIDE <span class="note">LIVE</span></h3>
+      <p class="ko">메모리 하드 CPU 채굴. ASIC·GPU 없이 데스크톱, 노트북, 안드로이드에서 채굴할 수 있습니다.</p>
+      <p class="en">Memory-hard CPU mining — no ASICs or GPUs. Mine on desktop, laptop or Android.</p></div>
+    <div class="card"><h3>SHA-512 witness <span class="note">BUILT</span></h3>
+      <p class="ko">P2WSH-512 스크립트 해시로 Grover 알고리즘 하에서도 256비트 보안을 유지합니다.</p>
+      <p class="en">P2WSH-512 script hashing keeps 256-bit security under Grover's algorithm.</p></div>
+  </div>
+  <div style="overflow-x:auto;margin-top:26px">
+  <table>
+    <tr><th><span class="ko">항목</span><span class="en">Spec</span></th><th></th></tr>
+    <tr><td><span class="ko">티커</span><span class="en">Ticker</span></td><td class="mono">TDC</td></tr>
+    <tr><td><span class="ko">기반</span><span class="en">Codebase</span></td><td>Bitcoin Core v30 · MIT</td></tr>
+    <tr><td><span class="ko">블록 시간</span><span class="en">Block time</span></td><td class="mono">60 s</td></tr>
+    <tr><td><span class="ko">최대 발행량</span><span class="en">Max supply</span></td><td class="mono">~21,000,000 TDC</td></tr>
+    <tr><td><span class="ko">프리마인 / ICO</span><span class="en">Premine / ICO</span></td><td><span class="ko">없음 — 전량 채굴</span><span class="en">None — all mined</span></td></tr>
+    <tr><td><span class="ko">제네시스</span><span class="en">Genesis</span></td><td class="mono">2020-12-27</td></tr>
+    <tr><td><span class="ko">기본 포트</span><span class="en">Default port</span></td><td class="mono">8755</td></tr>
+  </table>
+  </div>
+</section>
+
+<section id="exchanges">
+  <h2><small>07 · EXCHANGES & WALLETS</small><span class="ko">거래소 · 지갑 · 커뮤니티</span><span class="en">Exchanges · wallets · community</span></h2>
+  <div class="grid">
+    <div class="card ex"><h3>TIDECOIN.EXCHANGE</h3>
+      <p class="ko">포스트-양자 코인 전문 거래소.</p><p class="en">Exchange focused on post-quantum coins.</p>
+      <div class="pairs">TDC/DOGE · TDC/USDT · TDC/BNB</div>
+      <a class="btn solid" href="https://www.tidecoin.exchange" target="_blank" rel="noopener">www.tidecoin.exchange ↗</a></div>
+    <div class="card ex"><h3>NonKYC.io</h3>
+      <p class="ko">KYC 없는 거래소.</p><p class="en">No-KYC exchange.</p>
+      <div class="pairs">TDC/USDT · TDC/BTC</div>
+      <a class="btn" href="https://nonkyc.io/market/TDC_USDT" target="_blank" rel="noopener">nonkyc.io ↗</a></div>
+    <div class="card ex"><h3><span class="ko">지갑</span><span class="en">Wallets</span></h3>
+      <p class="ko">웹 · Core · 안드로이드 · 크롬 확장. 거래소에서 산 TDC는 개인 지갑으로 옮겨 보관하세요.</p>
+      <p class="en">Web · Core · Android · Chrome extension. Move exchange-bought TDC to self-custody.</p>
+      <a class="btn" href="https://tidecoin.org/" target="_blank" rel="noopener">tidecoin.org ↗</a>
+      <a class="btn" href="https://github.com/tidecoin/tidecoin/releases" target="_blank" rel="noopener">GitHub Releases ↗</a></div>
+    <div class="card ex"><h3><span class="ko">커뮤니티 · 개발</span><span class="en">Community · dev</span></h3>
+      <a href="https://github.com/tidecoin/tidecoin" target="_blank" rel="noopener">GitHub ↗</a>
+      <a href="https://github.com/tidecoin/tidecoin/blob/master/doc/whitepaper.md" target="_blank" rel="noopener">Whitepaper ↗</a>
+      <a href="https://discord.gg/spKRHbhjqd" target="_blank" rel="noopener">Discord ↗</a>
+      <a href="https://t.me/TidecoinTDC" target="_blank" rel="noopener">Telegram ↗</a>
+      <a href="https://x.com/tidecoin" target="_blank" rel="noopener">X (Twitter) ↗</a>
+      <a href="https://miningpoolstats.stream/tidecoin" target="_blank" rel="noopener"><span class="ko">채굴 풀 현황</span><span class="en">Mining pools</span> ↗</a></div>
+  </div>
+</section>
+
 <footer>
-  <p>본 페이지는 디자인·교육 목적의 컨셉이며, 실제 발행된 토큰이나 투자 권유가 아닙니다. 3D 모델은 Tripo AI로 생성했습니다.</p>
-  <p>참고: <a href="https://csrc.nist.gov/pubs/fips/204/final">NIST FIPS 204</a> ·
-    <a href="https://www.helpnetsecurity.com/2026/10/28/nist-post-quantum-cryptography-migration-roadmap/">NIST IR 8547 로드맵 (Help Net Security)</a> ·
-    <a href="https://hedera.com/blog/post-quantum-cryptography-and-blockchain/">Hedera: PQC and Blockchain</a> ·
-    <a href="https://arxiv.org/html/2512.13333v1">arXiv SoK: Quantum Disruption</a> ·
-    <a href="https://github.com/theQRL/QRL">theQRL/QRL (GitHub)</a></p>
+  <p class="ko">암호화폐 거래는 큰 위험을 수반합니다. 이 페이지는 정보 제공용이며 투자 권유가 아닙니다. 시세는 CoinGecko, 네트워크·랭킹은 explorer.tidecoin.org 데이터입니다. 3D 모델은 Tripo AI로 생성했습니다.</p>
+  <p class="en">Trading crypto involves substantial risk. This page is informational, not investment advice. Prices from CoinGecko; network and rich list from explorer.tidecoin.org. 3D model generated with Tripo AI.</p>
 </footer>
 
 </div>
+
+<script>
+const $ = id => document.getElementById(id);
+const num = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const chg = (el, v) => { el.textContent = (v >= 0 ? '▲ ' : '▼ ') + Math.abs(v).toFixed(2) + '% 24h'; el.className = 's ' + (v >= 0 ? 'up' : 'down'); };
+let price = null, data = null;
+
+// language: saved choice, else browser language
+const setLang = en => { document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'ko'; localStorage.lang = en ? 'en' : 'ko'; renderRich(); };
+$('lang').onclick = () => setLang(!document.body.classList.contains('en'));
+
+async function loadPrice() {
+  try {
+    const r = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=tidecoin,dogecoin&vs_currencies=usd,krw&include_24hr_change=true');
+    price = await r.json();
+    const t = price.tidecoin, d = price.dogecoin;
+    $('tdcKrw').textContent = '₩' + num(t.krw, 2); $('tdcUsd').textContent = '$' + num(t.usd, 4); chg($('tdcChg'), t.usd_24h_change);
+    $('dogeKrw').textContent = '₩' + num(d.krw, 2); $('dogeUsd').textContent = '$' + num(d.usd, 4); chg($('dogeChg'), d.usd_24h_change);
+    $('tdcDoge').textContent = num(t.usd / d.usd, 3) + ' Ð';
+    $('priceTime').textContent = new Date().toLocaleTimeString();
+    renderMcap(); renderRich();
+  } catch (e) { $('priceTime').textContent = 'price unavailable'; }
+}
+
+function renderMcap() {
+  if (!price || !data) return;
+  $('mcapKrw').textContent = '₩' + num(price.tidecoin.krw * data.supply);
+  $('mcapUsd').textContent = '$' + num(price.tidecoin.usd * data.supply);
+}
+
+function renderRich() {
+  if (!data) return;
+  const en = document.body.classList.contains('en'), p = price && price.tidecoin;
+  $('richBody').innerHTML = data.richlist.map(w => `<tr><td>${w.rank}</td>
+    <td class="addr"><a href="https://explorer.tidecoin.org/address/${w.address}" target="_blank" rel="noopener">${w.address}</a></td>
+    <td class="r mono">${num(w.balance, 2)}</td><td class="r mono">${w.percent.toFixed(2)}</td>
+    <td class="r mono">${p ? (en ? '$' + num(w.balance * p.usd) : '₩' + num(w.balance * p.krw)) : '-'}</td></tr>`).join('');
+}
+
+async function loadData() {
+  try {
+    data = await (await fetch('data.json', { cache: 'no-cache' })).json();
+    $('dataTime').textContent = new Date(data.updated * 1000).toLocaleString();
+    $('nBlock').textContent = num(data.blockcount);
+    $('nSupply').textContent = num(data.supply);
+    const pct = data.supply / 21e6 * 100;
+    $('nMined').style.width = pct + '%'; $('nMinedPct').textContent = pct.toFixed(2) + '% mined';
+    $('nHash').textContent = num(data.hashrate_khs / 1000, 2) + ' MH/s';
+    $('nDiff').textContent = num(data.difficulty, 4); $('nPeers').textContent = data.connections + ' peers';
+    const tiers = [['t_1_25', 'Top 1–25', '#19e6c8'], ['t_26_50', '26–50', '#13a892'], ['t_51_75', '51–75', '#0e7a6b'], ['t_76_100', '76–100', '#0a5048'], ['t_101plus', '101+', '#3a4a4c']];
+    $('distBar').innerHTML = tiers.map(([k, , c]) => `<i style="width:${data.distribution[k].percent}%;background:${c}"></i>`).join('');
+    $('distLegend').innerHTML = tiers.map(([k, l, c]) => `<span><b style="background:${c}"></b>${l} · ${data.distribution[k].percent}%</span>`).join('');
+    renderMcap(); renderRich();
+  } catch (e) { $('dataTime').textContent = 'data unavailable'; }
+}
+
+setLang(localStorage.lang ? localStorage.lang === 'en' : !navigator.language.startsWith('ko'));
+loadData(); loadPrice(); setInterval(loadPrice, 60000);
+</script>
 </body>
 </html>
