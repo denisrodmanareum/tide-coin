@@ -74,7 +74,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xbfe6f5, 90, 220);
+scene.fog = new THREE.Fog(0xbfe6f5, 130, 280);
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 900);
 camera.position.set(52, 36, 62);
@@ -312,11 +312,15 @@ const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position
 const moon = new THREE.Mesh(rbox(12, 12, 12), new THREE.MeshBasicMaterial({ color: 0xe8eeff, transparent: true, opacity: 0, fog: false }));
 moon.position.set(120, 150, -200); moon.rotation.set(0.4, 0.6, 0);
 scene.add(stars, moon);
+{ // keep stars out of the water reflection: the low-res mirror blows each point up into a white square
+  const reflect = water.onBeforeRender;
+  water.onBeforeRender = (...a) => { stars.visible = false; reflect.apply(water, a); stars.visible = true; };
+}
 const col = h => new THREE.Color(h);
 const DAY = { top: col(0x2f8fd6), mid: col(0xbfe6f5), bot: col(0x8fc3d4), sky: col(0xcfeeff), gnd: col(0x2a4a3a), hemi: 0.9,
-  sun: col(0xfff1d6), sunI: 2.6, water: col(0x0f6f80), env: 0.5, bloom: 0.25, pos: new THREE.Vector3(-40, 60, 30) };
+  sun: col(0xfff1d6), sunI: 2.6, water: col(0x0a7d93), env: 0.5, bloom: 0.1, pos: new THREE.Vector3(-40, 60, 30) };
 const NIGHT = { top: col(0x01030a), mid: col(0x0a2636), bot: col(0x04121a), sky: col(0x35507f), gnd: col(0x05080c), hemi: 0.4,
-  sun: col(0x8fb0ff), sunI: 0.8, water: col(0x041c26), env: 0.12, bloom: 1.1, pos: new THREE.Vector3(40, 50, -30) };
+  sun: col(0x8fb0ff), sunI: 0.8, water: col(0x041c26), env: 0.12, bloom: 0.55, pos: new THREE.Vector3(40, 50, -30) };
 const lerp = THREE.MathUtils.lerp;
 function applyNight(k) {
   const u = sky.material.uniforms, w = water.material.uniforms;
@@ -327,7 +331,7 @@ function applyNight(k) {
   w.waterColor.value.lerpColors(DAY.water, NIGHT.water, k); w.sunColor.value.copy(sun.color); w.sunDirection.value.copy(sun.position).normalize();
   scene.environmentIntensity = lerp(DAY.env, NIGHT.env, k);
   bloom.strength = lerp(DAY.bloom, NIGHT.bloom, k);
-  mat(C.teal).emissiveIntensity = 0.35 + 1.5 * k;
+  mat(C.teal).emissiveIntensity = 0.35 + 0.8 * k;
   stars.material.opacity = moon.material.opacity = k;
 }
 let nightTarget = new Date().getHours() < 6 || new Date().getHours() >= 19 ? 1 : 0, night = nightTarget;
@@ -359,7 +363,7 @@ renderer.setAnimationLoop(() => {
   if (Math.abs(night - nightTarget) > 0.001) { night += (nightTarget - night) * Math.min(1, dt * 2.5); applyNight(night); }
   water.material.uniforms.time.value += dt * 0.5;
   if (coin) { coin.rotation.y = t * 0.8; coin.position.y = 18 + Math.sin(t * 1.5) * 0.4; }
-  glow.intensity = (50 + Math.sin(t * 2) * 15) * (1 + 1.5 * night);
+  glow.intensity = (50 + Math.sin(t * 2) * 15) * (1 + 0.8 * night);
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 2.5 + i) * 0.35; });
   for (const p of people) {
     p.a += p.v * dt * 0.4;
