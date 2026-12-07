@@ -344,9 +344,13 @@
     <p class="note"><span class="ko">ECDSA는 DER 인코딩 최대값, Falcon은 최대값 기준. 출처: FIPS 204/205, Falcon 사양, Tidecoin README.</span><span class="en">ECDSA DER max; Falcon max. Sources: FIPS 204/205, Falcon spec, Tidecoin README.</span></p>
   </div>
   <div class="card demo">
-    <h3><span class="ko">✍ 격자 서명 실험실</span><span class="en">✍ Lattice signature lab</span></h3>
-    <p class="ko">메시지를 입력하면 SHA-256 해시가 평면 위의 점 H가 됩니다. 짧은 비밀 기저를 가진 사람만 H에 가까운 격자점을 빠르게 찾을 수 있고, 둘 사이의 짧은 벡터가 곧 서명입니다. 길고 비틀린 공개 기저로는 양자컴퓨터도 그 지름길을 찾지 못합니다.</p>
-    <p class="en">Type a message: its SHA-256 hash becomes a point H. Only the holder of the short secret basis can quickly find a lattice point close to H, and the short vector between them is the signature. With the long, skewed public basis there is no known shortcut, quantum or not.</p>
+    <h3><span class="ko">✍ 바둑판(격자) 서명 실험실</span><span class="en">✍ Lattice signature lab</span></h3>
+    <p class="ko"><b>격자(lattice)</b>는 바둑판처럼 규칙적으로 찍힌 점들이에요. 아래에 글을 쓰면 그 글이 <b style="color:#ffd166">노란 점</b>으로 바뀌어 판 위 어딘가에 떨어집니다.
+      비밀키(짧은 화살표)를 가진 사람만 노란 점에서 가장 가까운 <b style="color:#fff">흰 점</b>을 순식간에 찾을 수 있고, 둘을 잇는 짧은 화살표가 바로 <b>서명</b>이에요.
+      공개키(긴 점선 화살표)만으로는 그 점을 찾기가 너무 어려워서, 양자컴퓨터로도 지름길이 없습니다. 글자를 바꿔 보세요. 점이 움직여요!</p>
+    <p class="en">A <b>lattice</b> is just a regular grid of dots, like a Go board. Type something below and your text turns into a <b style="color:#ffd166">yellow dot</b> somewhere on the board.
+      Only the holder of the secret key (the short arrows) can instantly find the nearest <b style="color:#fff">white dot</b>, and the short arrow between them is the <b>signature</b>.
+      With only the public key (the long dashed arrows) finding that dot is so hard that even a quantum computer has no shortcut. Change the text and watch the dot move!</p>
     <div class="row"><input id="sigMsg" value="TIDE survives the quantum tide" maxlength="120" aria-label="message"></div>
     <div id="sigHash">-</div>
     <canvas id="latcv"></canvas>
@@ -971,18 +975,18 @@ function aquarium() {
     arrow(ox, oy, ox + P1[0], oy + P1[1], 'rgba(160,170,180,.7)', true); arrow(ox, oy, ox + P2[0], oy + P2[1], 'rgba(160,170,180,.7)', true);
     arrow(ox, oy, ox + B1[0], oy + B1[1], '#19e6c8'); arrow(ox, oy, ox + B2[0], oy + B2[1], '#19e6c8');
     g.font = '12px "Pretendard","Segoe UI",system-ui,sans-serif'; g.textAlign = 'left';
-    g.fillStyle = '#19e6c8'; g.fillText(en ? '━ secret basis (short)' : '━ 비밀 기저 (짧음)', 12, H - 30);
-    g.fillStyle = '#a0aab4'; g.fillText(en ? '╌ public basis (long, skewed)' : '╌ 공개 기저 (길고 비틀림)', 12, H - 12);
+    g.fillStyle = '#19e6c8'; g.fillText(en ? '━ secret key: short arrows' : '━ 비밀키: 짧은 화살표', 12, H - 30);
+    g.fillStyle = '#a0aab4'; g.fillText(en ? '╌ public key: long arrows' : '╌ 공개키: 긴 점선 화살표', 12, H - 12);
     if (!cur) return;
     const dx = cur[0] - ox, dy = cur[1] - oy, c1 = Math.round((dx * B2[1] - B2[0] * dy) / DET), c2 = Math.round((B1[0] * dy - dx * B1[1]) / DET);
     const lx = ox + c1 * B1[0] + c2 * B2[0], ly = oy + c1 * B1[1] + c2 * B2[1], sx = cur[0] - lx, sy = cur[1] - ly;
     g.save(); g.shadowColor = '#fff'; g.shadowBlur = 10; arrow(lx, ly, cur[0], cur[1], '#ffffff'); g.restore();
     g.fillStyle = '#fff'; g.beginPath(); g.arc(lx, ly, 5, 0, 7); g.fill();
     g.fillStyle = '#ffd166'; g.beginPath(); g.arc(cur[0], cur[1], 6, 0, 7); g.fill();
-    g.font = 'bold 12px ui-monospace,Consolas,monospace'; g.fillText('H(m)', cur[0] + 9, cur[1] - 8);
-    g.fillStyle = '#fff'; g.fillText(en ? 'lattice point' : '격자점', lx + 8, ly + 16);
+    g.font = 'bold 12px ui-monospace,Consolas,monospace'; g.fillText(en ? 'your text' : '내 글', cur[0] + 9, cur[1] - 8);
+    g.fillStyle = '#fff'; g.fillText(en ? 'nearest dot' : '가장 가까운 점', lx + 8, ly + 16);
     g.fillStyle = '#dcebea'; g.font = 'bold 13px ui-monospace,Consolas,monospace';
-    g.fillText(`${en ? 'signature' : '서명'} s = H − v = (${sx.toFixed(1)}, ${sy.toFixed(1)})   ‖s‖ = ${Math.hypot(sx, sy).toFixed(1)}`, 12, 20);
+    g.fillText(`${en ? 'signature = short arrow · length' : '서명 = 짧은 화살표 · 길이'} ${Math.hypot(sx, sy).toFixed(1)}`, 12, 20);
   }
   const tick = ms => {
     const dt = Math.min(0.05, (ms - (last || ms)) / 1000); last = ms;
