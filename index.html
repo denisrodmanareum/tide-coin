@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIDE COIN</title>
+<meta name="description" content="TIDE COIN — 양자 이후 시대를 위한 포스트-양자 보안 디지털 자산 컨셉">
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
+<style>
+  :root { --bg:#04080f; --panel:#0a1422; --line:#14304a; --ink:#d8e6f3; --dim:#7f97ad; --cyan:#3ef0ff; --teal:#19c7a8; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.7 "Pretendard","Segoe UI",system-ui,sans-serif;
+    background-image:
+      linear-gradient(rgba(62,240,255,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(62,240,255,.04) 1px, transparent 1px);
+    background-size:40px 40px; }
+  a { color:var(--cyan); }
+  .wrap { max-width:1100px; margin:0 auto; padding:0 24px; }
+  header { display:grid; grid-template-columns:1.1fr 1fr; gap:24px; align-items:center; min-height:88vh; }
+  h1 { font-size:clamp(48px,8vw,96px); letter-spacing:.12em; margin:0; line-height:1;
+    background:linear-gradient(90deg,#fff,var(--cyan) 60%,var(--teal)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .tag { font-family:ui-monospace,Consolas,monospace; color:var(--teal); letter-spacing:.2em; font-size:13px; }
+  .lead { color:var(--dim); font-size:18px; max-width:46ch; }
+  model-viewer { width:100%; height:min(70vh,560px); background:radial-gradient(circle at 50% 55%, rgba(62,240,255,.18), transparent 60%);
+    --poster-color:transparent; }
+  section { padding:72px 0; border-top:1px solid var(--line); }
+  h2 { font-size:28px; margin:0 0 8px; }
+  h2 small { display:block; font:13px ui-monospace,Consolas,monospace; color:var(--teal); letter-spacing:.2em; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-top:24px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .card h3 { margin:0 0 6px; font-size:17px; color:var(--cyan); }
+  .card p { margin:0; color:var(--dim); font-size:15px; }
+  table { width:100%; border-collapse:collapse; margin-top:24px; font-size:15px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid var(--line); }
+  th { color:var(--teal); font-weight:600; }
+  td.num { font-family:ui-monospace,Consolas,monospace; }
+  ol.timeline { list-style:none; padding:0; margin:24px 0 0; border-left:2px solid var(--line); }
+  ol.timeline li { padding:0 0 18px 20px; position:relative; }
+  ol.timeline li::before { content:""; position:absolute; left:-7px; top:8px; width:12px; height:12px; border-radius:50%; background:var(--cyan); box-shadow:0 0 12px var(--cyan); }
+  ol.timeline b { font-family:ui-monospace,Consolas,monospace; color:var(--cyan); margin-right:8px; }
+  footer { padding:40px 0 60px; color:var(--dim); font-size:13px; border-top:1px solid var(--line); }
+  @media (max-width:800px) { header { grid-template-columns:1fr; padding-top:40px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div>
+    <div class="tag">POST-QUANTUM DIGITAL ASSET · CONCEPT</div>
+    <h1>TIDE COIN</h1>
+    <p class="lead">양자컴퓨터라는 조류가 밀려와도 무너지지 않는 자산.
+      TIDE는 NIST 표준 격자(lattice) 기반 서명과 해시 기반 백업 서명을 처음부터 기본값으로 쓰는
+      포스트-양자(Post-Quantum) 디지털 자산 컨셉입니다.</p>
+    <p class="tag">ML-DSA · ML-KEM · SLH-DSA · HYBRID</p>
+  </div>
+  <model-viewer src="tide_coin.glb" alt="TIDE COIN 3D 모델"
+    camera-controls auto-rotate rotation-per-second="24deg" shadow-intensity="1"
+    environment-image="neutral" exposure="1.1" tone-mapping="aces" touch-action="pan-y"></model-viewer>
+</header>
+
+<section>
+  <h2><small>01 · THE THREAT</small>왜 지금 양자보안인가</h2>
+  <div class="grid">
+    <div class="card"><h3>Shor 알고리즘</h3><p>충분히 큰 양자컴퓨터는 오늘날 대부분의 블록체인이 쓰는 ECDSA·Ed25519의 개인키를 공개키로부터 계산해낼 수 있습니다.</p></div>
+    <div class="card"><h3>Harvest Now, Decrypt Later</h3><p>공격자는 지금 암호화된 트래픽과 공개키를 수집해 두었다가, 양자컴퓨터가 준비되는 날 한꺼번에 해독합니다. 블록체인은 모든 기록이 영구 공개됩니다.</p></div>
+    <div class="card"><h3>노출된 공개키</h3><p>한 번이라도 송금한 주소는 공개키가 체인에 남습니다. 양자 시대에는 그 자체가 공격면이 됩니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><small>02 · ARCHITECTURE</small>TIDE의 3중 방파제</h2>
+  <div class="grid">
+    <div class="card"><h3>① ML-DSA 하이브리드 서명</h3><p>모든 트랜잭션은 ML-DSA-65(FIPS 204, 구 Dilithium)와 Ed25519로 이중 서명합니다. 둘 중 하나만 살아 있어도 위조는 불가능합니다.</p></div>
+    <div class="card"><h3>② ML-KEM 노드 통신</h3><p>노드 간 P2P 채널은 ML-KEM-768(FIPS 203, 구 Kyber) + X25519 하이브리드 키 교환으로 수집-후-해독 공격을 차단합니다.</p></div>
+    <div class="card"><h3>③ SLH-DSA 콜드 리커버리</h3><p>격자 가정과 무관한 해시 기반 SLH-DSA(FIPS 205, 구 SPHINCS+)를 복구 키로 등록해, 격자 암호에 결함이 발견돼도 자산을 옮길 수 있습니다.</p></div>
+    <div class="card"><h3>④ 크립토 애자일리티</h3><p>서명 알고리즘 ID를 주소 포맷에 포함해, FN-DSA(FIPS 206, Falcon) 등 더 작은 서명이 확정되면 하드포크 없이 교체할 수 있습니다.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><small>03 · TRADE-OFFS</small>크기의 대가</h2>
+  <p class="lead">양자내성에는 비용이 따릅니다. 서명과 키가 커지므로 TIDE는 서명 집계와 블록 압축을 전제로 설계됩니다.</p>
+  <table>
+    <tr><th>알고리즘</th><th>용도</th><th>공개키 (B)</th><th>서명 / 암호문 (B)</th><th>양자내성</th></tr>
+    <tr><td>Ed25519</td><td>기존 서명</td><td class="num">32</td><td class="num">64</td><td>✕</td></tr>
+    <tr><td>ML-DSA-65</td><td>기본 서명</td><td class="num">1,952</td><td class="num">3,309</td><td>✓</td></tr>
+    <tr><td>FN-DSA-512</td><td>차기 후보</td><td class="num">897</td><td class="num">~666</td><td>✓</td></tr>
+    <tr><td>SLH-DSA-128s</td><td>복구 키</td><td class="num">32</td><td class="num">7,856</td><td>✓</td></tr>
+    <tr><td>ML-KEM-768</td><td>키 교환</td><td class="num">1,184</td><td class="num">1,088</td><td>✓</td></tr>
+  </table>
+</section>
+
+<section>
+  <h2><small>04 · TIMELINE</small>표준과 마감 시한</h2>
+  <ol class="timeline">
+    <li><b>2024.08</b>NIST, FIPS 203(ML-KEM)·204(ML-DSA)·205(SLH-DSA) 최종 승인</li>
+    <li><b>2026.10</b>NIST IR 8547 최종본 — 양자 취약 공개키 알고리즘 전환 로드맵 확정</li>
+    <li><b>2030</b>RSA·ECDSA·Ed25519 등 양자 취약 공개키 알고리즘 사용 중단 권고(deprecated)</li>
+    <li><b>2035</b>NIST 표준 하에서 사용 금지(disallowed) — TIDE는 이 날을 이미 지나온 상태로 시작합니다</li>
+  </ol>
+</section>
+
+<footer>
+  <p>본 페이지는 디자인·교육 목적의 컨셉이며, 실제 발행된 토큰이나 투자 권유가 아닙니다. 3D 모델은 Tripo AI로 생성했습니다.</p>
+  <p>참고: <a href="https://csrc.nist.gov/pubs/fips/204/final">NIST FIPS 204</a> ·
+    <a href="https://www.helpnetsecurity.com/2026/10/28/nist-post-quantum-cryptography-migration-roadmap/">NIST IR 8547 로드맵 (Help Net Security)</a> ·
+    <a href="https://hedera.com/blog/post-quantum-cryptography-and-blockchain/">Hedera: PQC and Blockchain</a> ·
+    <a href="https://arxiv.org/html/2512.13333v1">arXiv SoK: Quantum Disruption</a> ·
+    <a href="https://github.com/theQRL/QRL">theQRL/QRL (GitHub)</a></p>
+</footer>
+
+</div>
+</body>
+</html>
