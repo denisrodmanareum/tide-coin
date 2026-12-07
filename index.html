@@ -26,7 +26,7 @@
   button, .btn { font:inherit; cursor:pointer; border-radius:8px; border:1px solid var(--teal); background:transparent; color:var(--teal); padding:8px 16px; display:inline-block; }
   .btn.solid { background:var(--teal); color:#002a24; font-weight:700; }
   #lang { padding:4px 12px; font-size:13px; }
-  header { display:grid; grid-template-columns:1.05fr 1fr; gap:24px; align-items:center; min-height:calc(92vh - 60px); }
+  header { display:grid; grid-template-columns:1.05fr 1fr; gap:24px; align-items:center; min-height:calc(82vh - 60px); }
   h1 { font-size:clamp(52px,8vw,100px); letter-spacing:.1em; margin:0; line-height:1; color:#fff; }
   h1 span { color:var(--teal); }
   .tag { font:13px ui-monospace,Consolas,monospace; color:var(--teal); letter-spacing:.18em; }
@@ -102,6 +102,9 @@
   .kingdom iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
   .kingdom .play { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; background:rgba(3,8,10,.7);
     padding:18px 28px; border-radius:12px; backdrop-filter:blur(4px); }
+  #critters { width:100%; height:150px; display:block; cursor:pointer; }
+  .beachbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font:12px ui-monospace,Consolas,monospace; color:var(--dim); padding:6px 0 0; }
+  .beachbar b { color:var(--teal); }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity:1; transform:none; transition:none; } .ticker .track { animation:none; } .sig .track i { transition:none; } }
   @media (max-width:860px) { header { grid-template-columns:1fr; padding-top:24px; } nav .links { display:none; }
     .sig .row { grid-template-columns:110px 1fr 70px; font-size:12px; } .kingdom { height:340px; } }
@@ -152,6 +155,14 @@
     camera-controls auto-rotate auto-rotate-delay="1500" rotation-per-second="24deg" shadow-intensity="1"
     environment-image="neutral" exposure="1.1" tone-mapping="aces" touch-action="pan-y"></model-viewer>
 </header>
+
+<div class="beach">
+  <canvas id="critters" aria-label="Shiba, Captain Tide and Q-bot collecting TIDE coins"></canvas>
+  <div class="beachbar">
+    <span><span class="ko">클릭하면 그 자리에 TIDE 코인이 떨어져요</span><span class="en">Click to drop a TIDE coin</span></span>
+    <span id="score"></span>
+  </div>
+</div>
 
 <section id="price">
   <h2><small>01 · MARKET</small><span class="ko">현재 시세</span><span class="en">Live price</span></h2>
@@ -529,6 +540,106 @@ $('kingdomPlay').onclick = () => { $('kingdomBox').innerHTML = '<iframe src="kin
     if (!reduce) requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
+})();
+
+// ---- pixel critters: Shiba, Captain Tide and Q-bot race for falling TIDE coins ----
+(() => {
+  const cv = $('critters'), g = cv.getContext('2d'), S = 4, H = 150;
+  const PAL = { o: '#e8a54b', c: '#f6e6c8', k: '#111', n: '#111', t: '#19e6c8', d: '#0e8f7c', s: '#f2c79b', w: '#fff',
+    b: '#1b2a4a', y: '#ffd166', g: '#9aa4ab', l: '#d9dfe4', r: '#36414a' };
+  const sprite = rows => {
+    const c = Object.assign(document.createElement('canvas'), { width: rows[0].length * S, height: rows.length * S }), x = c.getContext('2d');
+    rows.forEach((row, j) => [...row].forEach((ch, i) => { if (PAL[ch]) { x.fillStyle = PAL[ch]; x.fillRect(i * S, j * S, S, S); } }));
+    return c;
+  };
+  const frames = (top, a, b) => [sprite([...top, ...a]), sprite([...top, ...b])];
+  const SHIBA = frames([
+    '..........o..o..', '..........oooo..', '.........ooooooo', '.oo......ookoocc', 'o..o.....ooooccn',
+    'o..o.....occccc.', '.oooooooooocc...', '..ooooooooooc...', '..occcccccccc...'],
+    ['..oo.oo..oo.oo..', '..cc.cc..cc.cc..'], ['.oo..oo.oo..oo..', '.cc..cc.cc..cc..']);
+  const CAPTAIN = frames([
+    '...tttt...', '..tttttt..', '.dddddddd.', '..ssssss..', '..sssssk..', '..swwwws..', '...wwww...',
+    '..bbbbbb..', '.sbbybbbs.', '.sbbbbbbs.', '..bbbbbb..'],
+    ['..bb..bb..', '..kk..kk..'], ['...bb.bb..', '...kk.kk..']);
+  const QBOT = frames([
+    '....t.....', '....r.....', '..llllll..', '..lltltll.', '..llllll..', '...rrrr...',
+    '.gtgtgtgg.', 'rgtgtgtgtr', 'rtgtgtgtgr', '.gtgtgtgt.', '..gggggg..'],
+    ['..rr..rr..', '.rrr..rrr.'], ['...rr.rr..', '..rrr.rrr.']);
+  const crew = [
+    { key: 'shiba', icon: '🐕', ko: '시바', en: 'Shiba', img: SHIBA, speed: 150, bob: 4 },
+    { key: 'captain', icon: '⚓', ko: '캡틴 타이드', en: 'Captain Tide', img: CAPTAIN, speed: 95, bob: 2 },
+    { key: 'qbot', icon: '🤖', ko: 'Q봇', en: 'Q-bot', img: QBOT, speed: 115, bob: 1 },
+  ].map((c, i) => ({ ...c, x: 120 + i * 220, dir: 1, phase: 0, moving: false, idle: 0, wx: null, n: 0 }));
+  let total = +localStorage.tideCollected || 0, coins = [], pops = [], W = 0, ground = H - 14, spawnIn = 0.5, last = 0, running = false, visible = true;
+
+  const score = () => {
+    $('score').innerHTML = crew.map(c => `${c.icon} <span class="ko">${c.ko}</span><span class="en">${c.en}</span> <b>${c.n}</b>`).join(' · ')
+      + ` · <span class="ko">누적</span><span class="en">total</span> <b>${num(total)}</b> TDC`;
+  };
+  const resize = () => { const r = Math.min(devicePixelRatio, 2); W = cv.clientWidth; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); g.imageSmoothingEnabled = false; };
+  const drop = x => { if (coins.length < 10) coins.push({ x: Math.max(16, Math.min(W - 16, x)), y: -20, vy: 0, t: Math.random() * 6 }); };
+
+  const MARK = [[[68, 33], [100, 33], [100, 65], [68, 65]], [[100, 65], [132, 65], [132, 97], [100, 97]],
+    [[68, 86], [100, 86], [100, 104], [132, 104], [132, 136], [86, 136], [68, 118]]];
+  function drawCoin(c) {
+    const k = Math.cos(c.t * 3), w = Math.max(1.5, Math.abs(k) * 13);
+    g.fillStyle = '#cfd6dc'; g.beginPath(); g.ellipse(c.x, c.y, w, 13, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#0b0f12'; g.beginPath(); g.ellipse(c.x, c.y, w * 0.78, 10, 0, 0, Math.PI * 2); g.fill();
+    if (Math.abs(k) > 0.35) {
+      g.fillStyle = '#19e6c8';
+      for (const poly of MARK) { g.beginPath(); poly.forEach(([px, py]) => g.lineTo(c.x + (px - 100) * 0.1 * k, c.y + (py - 100) * 0.1)); g.fill(); }
+    }
+  }
+
+  function step(dt) {
+    if ((spawnIn -= dt) <= 0) { drop(20 + Math.random() * (W - 40)); spawnIn = 1.8 + Math.random() * 2.2; }
+    for (const c of coins) {
+      c.t += dt; c.vy += 900 * dt; c.y += c.vy * dt;
+      if (c.y > ground - 13) { c.y = ground - 13; c.vy = Math.abs(c.vy) > 60 ? -c.vy * 0.35 : 0; }
+    }
+    for (const p of crew) {
+      let tx = null, coin = null;
+      for (const c of coins) if (!coin || Math.abs(c.x - p.x) < Math.abs(coin.x - p.x)) coin = c;
+      if (coin) { tx = coin.x; p.idle = 0; p.wx = null; }
+      else if ((p.idle -= dt) <= 0) { p.wx ??= 30 + Math.random() * (W - 60); tx = p.wx; }
+      p.moving = false;
+      if (tx !== null) {
+        const dx = tx - p.x, v = (coin ? p.speed : p.speed * 0.4) * dt;
+        if (Math.abs(dx) > 2) { p.dir = Math.sign(dx); p.x += Math.sign(dx) * Math.min(v, Math.abs(dx)); p.moving = true; p.phase += dt * p.speed / 18; }
+        if (coin && Math.abs(coin.x - p.x) < 12 && coin.y > ground - 40) {
+          coins.splice(coins.indexOf(coin), 1); p.n++; total++; localStorage.tideCollected = total;
+          pops.push({ x: p.x, y: ground - 60, life: 1 }); score();
+        } else if (!coin && Math.abs(dx) <= 2) { p.wx = null; p.idle = 1 + Math.random() * 2.5; }
+      }
+    }
+    pops = pops.filter(p => (p.y -= 34 * dt, (p.life -= dt) > 0));
+  }
+
+  function draw() {
+    g.clearRect(0, 0, W, H);
+    g.fillStyle = 'rgba(25,230,200,.35)';
+    for (let x = 0; x < W; x += 8) g.fillRect(x, ground, 6, 3);
+    coins.forEach(drawCoin);
+    for (const p of crew) {
+      const img = p.img[p.moving ? Math.floor(p.phase) % 2 : 0], y = ground - img.height - (p.moving && Math.floor(p.phase) % 2 ? p.bob : 0);
+      g.save(); g.translate(Math.round(p.x), Math.round(y));
+      if (p.dir < 0) g.scale(-1, 1);
+      g.drawImage(img, -img.width / 2, 0); g.restore();
+    }
+    g.font = 'bold 13px ui-monospace,Consolas,monospace'; g.textAlign = 'center';
+    for (const p of pops) { g.fillStyle = `rgba(25,230,200,${p.life})`; g.fillText('+1 TDC', p.x, p.y); }
+  }
+
+  const loop = ms => {
+    if (!visible || reduce) { running = false; return; }
+    const dt = Math.min(0.05, (ms - (last || ms)) / 1000); last = ms;
+    step(dt); draw(); requestAnimationFrame(loop);
+  };
+  const start = () => { if (!running && !reduce) { running = true; last = 0; requestAnimationFrame(loop); } };
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) start(); }).observe(cv);
+  cv.addEventListener('click', e => { drop(e.offsetX); if (reduce) draw(); });
+  addEventListener('resize', () => { resize(); draw(); });
+  resize(); score(); draw(); start();
 })();
 
 setLang(localStorage.lang ? localStorage.lang === 'en' : !navigator.language.startsWith('ko'));
