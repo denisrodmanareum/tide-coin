@@ -21,6 +21,10 @@
   .top { position:fixed; right:16px; top:16px; display:flex; gap:8px; }
   a.btn, button { font:inherit; font-size:13px; cursor:pointer; border-radius:8px; border:1px solid #19e6c8;
     background:rgba(3,8,10,.72); color:#19e6c8; padding:6px 12px; text-decoration:none; }
+  .wl { position:fixed; left:0; top:0; z-index:1; white-space:nowrap; font:700 13px ui-monospace,Consolas,monospace; color:#e8f6f4;
+    background:rgba(3,8,10,.85); border:1px solid #19e6c8; border-radius:7px; padding:3px 9px; cursor:pointer; will-change:transform; }
+  .wl:hover { background:#19e6c8; color:#002a24; }
+  .hud, .top { z-index:2; }
   #tip { position:fixed; pointer-events:none; background:#03080a; border:1px solid #19e6c8; border-radius:6px;
     padding:4px 8px; font:12px ui-monospace,Consolas,monospace; display:none; }
   @media (max-width:600px) { .hud { right:16px; top:60px; max-width:none; } .hud p:nth-of-type(2) { display:none; } }
@@ -138,16 +142,19 @@ function waterNormals(N = 256) {
   const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-function label(text) {
-  const cv = Object.assign(document.createElement('canvas'), { width: 512, height: 112 }), g = cv.getContext('2d');
-  g.fillStyle = 'rgba(3,8,10,.8)'; g.strokeStyle = '#19e6c8'; g.lineWidth = 4;
-  g.beginPath(); g.roundRect(4, 4, 504, 104, 18); g.fill(); g.stroke();
-  g.fillStyle = '#e8f6f4'; g.font = 'bold 44px ui-monospace,Consolas,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillText(text, 256, 58);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  // always drawn on top: no depth clipping through voxels, no tone-map dimming
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false, depthTest: false, depthWrite: false, toneMapped: false }));
-  s.renderOrder = 10; s.scale.set(7.2, 1.6, 1); return s;
+// whale labels are HTML, projected each frame: always crisp, never clipped by voxels or dimmed by post-processing
+function label(text, pos, url) {
+  const el = Object.assign(document.createElement('a'), { className: 'wl', textContent: text, href: url, target: '_blank', rel: 'noopener' });
+  document.body.appendChild(el); return { el, pos };
+}
+const _v = new THREE.Vector3();
+function placeLabels() {
+  for (const { el, pos } of labels) {
+    _v.copy(pos).project(camera);
+    const off = _v.z > 1 || Math.abs(_v.x) > 1.1 || Math.abs(_v.y) > 1.1;
+    el.style.display = off ? 'none' : '';
+    if (!off) el.style.transform = `translate(${(_v.x + 1) / 2 * innerWidth}px, ${(1 - _v.y) / 2 * innerHeight}px) translate(-50%, -100%)`;
+  }
 }
 
 // ---------- voxel island + castle (instanced per colour) ----------
@@ -265,7 +272,7 @@ fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
     const islet = mesh(6, 1.2, 6, C.sand); islet.position.set(x, 0.2, z); scene.add(islet);
     const t = mesh(3, h, 3, C.black); t.position.set(x, 0.8 + h / 2, z); t.userData = w; scene.add(t); towers.push(t);
     const cap = mesh(3.6, 0.8, 3.6, C.teal); cap.position.set(x, 1.2 + h, z); cap.userData = w; scene.add(cap); towers.push(cap);
-    const l = label(`#${w.rank} · ${(w.balance / 1e6).toFixed(2)}M TDC`); l.position.set(x, 3.6 + h, z); scene.add(l); labels.push(l);
+    labels.push(label(`#${w.rank} · ${(w.balance / 1e6).toFixed(2)}M TDC`, new THREE.Vector3(x, 2.4 + h, z), 'https://explorer.tidecoin.org/address/' + encodeURIComponent(w.address)));
   });
 }).catch(() => {});
 
@@ -319,9 +326,7 @@ scene.add(stars, moon);
 { // keep stars out of the water reflection: the low-res mirror blows each point up into a white square
   const reflect = water.onBeforeRender;
   water.onBeforeRender = (...a) => {
-    stars.visible = false; labels.forEach(l => l.visible = false);
-    reflect.apply(water, a);
-    stars.visible = true; labels.forEach(l => l.visible = true);
+    stars.visible = false; reflect.apply(water, a); stars.visible = true;
   };
 }
 const col = h => new THREE.Color(h);
@@ -392,7 +397,7 @@ renderer.setAnimationLoop(() => {
     if (f.m.position.y <= f.y) { f.m.position.y = f.y; f.m.rotation.y = 0; falling.splice(i, 1); }
   }
   controls.update();
-  composer.render();
+  composer.render(); placeLabels();
 });
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
