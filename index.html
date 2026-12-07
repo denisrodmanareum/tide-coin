@@ -69,13 +69,21 @@
   .ex { display:flex; flex-direction:column; gap:10px; }
   .ex .pairs { font:13px ui-monospace,Consolas,monospace; color:var(--ink); }
   footer { padding:36px 0 56px; color:var(--dim); font-size:13px; border-top:1px solid var(--line); }
+  .fanbar { background:#0b1d1f; border-bottom:1px solid var(--line); color:var(--dim); font-size:13px; text-align:center; padding:7px 16px; }
+  .fanbar b { color:var(--teal); }
+  .badge { font:600 10px ui-monospace,Consolas,monospace; letter-spacing:.1em; color:var(--teal); border:1px solid var(--teal); border-radius:4px; padding:1px 5px; }
   @media (max-width:860px) { header { grid-template-columns:1fr; padding-top:24px; } nav .links { display:none; } }
 </style>
 </head>
 <body>
 
+<div class="fanbar">
+  <span class="ko"><b>비공식 팬페이지</b> · TIDE(Tidecoin, TDC) 정보를 모아 보여주는 홈페이지입니다. 공식 사이트는 <a href="https://tidecoin.org" target="_blank" rel="noopener">tidecoin.org</a>입니다.</span>
+  <span class="en"><b>Unofficial fan page</b> · an informational site about TIDE (Tidecoin, TDC). The official site is <a href="https://tidecoin.org" target="_blank" rel="noopener">tidecoin.org</a>.</span>
+</div>
+
 <nav><div class="wrap">
-  <a class="brand" href="#"><img src="tide_mark.svg" alt="">TIDE COIN</a>
+  <a class="brand" href="#"><img src="tide_mark.svg" alt="">TIDE COIN <span class="badge">FAN</span></a>
   <div class="links">
     <a href="#price"><span class="ko">시세</span><span class="en">Price</span></a>
     <a href="#network"><span class="ko">네트워크</span><span class="en">Network</span></a>
@@ -83,6 +91,7 @@
     <a href="#richlist"><span class="ko">지갑 랭킹</span><span class="en">Rich List</span></a>
     <a href="#tech"><span class="ko">기술</span><span class="en">Technology</span></a>
     <a href="#exchanges"><span class="ko">거래소</span><span class="en">Exchanges</span></a>
+    <a href="kingdom.html"><span class="ko">TIDE 왕국</span><span class="en">Kingdom</span></a>
   </div>
   <button id="lang" type="button" aria-label="Switch language"><span class="ko">EN</span><span class="en">한국어</span></button>
 </div></nav>
@@ -102,6 +111,7 @@
     <div class="cta">
       <a class="btn solid" href="https://www.tidecoin.exchange" target="_blank" rel="noopener">TIDECOIN.EXCHANGE ↗</a>
       <a class="btn" href="#explorer"><span class="ko">블록·지갑 조회</span><span class="en">Block & wallet lookup</span></a>
+      <a class="btn" href="kingdom.html"><span class="ko">TIDE 왕국 3D</span><span class="en">TIDE Kingdom 3D</span></a>
     </div>
   </div>
   <model-viewer src="tide_coin.glb?v=3" alt="TIDE COIN 3D"
@@ -261,8 +271,8 @@
 </section>
 
 <footer>
-  <p class="ko">암호화폐 거래는 큰 위험을 수반합니다. 이 페이지는 정보 제공용이며 투자 권유가 아닙니다. 시세는 CoinGecko, 네트워크·랭킹은 explorer.tidecoin.org 데이터입니다. 3D 모델은 Tripo AI로 생성했습니다.</p>
-  <p class="en">Trading crypto involves substantial risk. This page is informational, not investment advice. Prices from CoinGecko; network and rich list from explorer.tidecoin.org. 3D model generated with Tripo AI.</p>
+  <p class="ko">이 사이트는 Tidecoin 프로젝트와 무관한 비공식 팬페이지로, 정보 제공만을 목적으로 합니다. 암호화폐 거래는 큰 위험을 수반하며 이 페이지는 투자 권유가 아닙니다. 시세는 CoinGecko, 네트워크·랭킹은 explorer.tidecoin.org 데이터입니다. 3D 모델은 Tripo AI로 생성했습니다.</p>
+  <p class="en">This is an unofficial fan page, not affiliated with the Tidecoin project, for information only. Trading crypto involves substantial risk; nothing here is investment advice. Prices from CoinGecko; network and rich list from explorer.tidecoin.org. 3D model generated with Tripo AI.</p>
 </footer>
 
 </div>

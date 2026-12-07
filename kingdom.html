@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TIDE KINGDOM</title>
+<link rel="icon" href="tide_mark.svg" type="image/svg+xml">
+<style>
+  html, body { margin:0; height:100%; overflow:hidden; color:#e8f6f4;
+    background:linear-gradient(#06131c 0%, #0d3a4c 55%, #f0a868 100%);
+    font:15px/1.5 "Pretendard","Segoe UI",system-ui,sans-serif; }
+  body.en .ko, body:not(.en) .en { display:none !important; }
+  canvas { display:block; touch-action:none; }
+  .hud { position:fixed; left:16px; top:16px; max-width:340px; background:rgba(3,8,10,.72); border:1px solid #15282c;
+    border-radius:12px; padding:14px 16px; backdrop-filter:blur(6px); }
+  .hud h1 { margin:0; font-size:22px; letter-spacing:.12em; } .hud h1 span { color:#19e6c8; }
+  .hud p { margin:6px 0 0; color:#9fb6b4; font-size:13px; }
+  .hud b { color:#fff; }
+  .mono { font-family:ui-monospace,Consolas,monospace; }
+  .top { position:fixed; right:16px; top:16px; display:flex; gap:8px; }
+  a.btn, button { font:inherit; font-size:13px; cursor:pointer; border-radius:8px; border:1px solid #19e6c8;
+    background:rgba(3,8,10,.72); color:#19e6c8; padding:6px 12px; text-decoration:none; }
+  #tip { position:fixed; pointer-events:none; background:#03080a; border:1px solid #19e6c8; border-radius:6px;
+    padding:4px 8px; font:12px ui-monospace,Consolas,monospace; display:none; }
+  @media (max-width:600px) { .hud { right:16px; top:60px; max-width:none; } .hud p:nth-of-type(1) { display:none; } }
+</style>
+</head>
+<body>
+<div class="hud">
+  <h1>TIDE <span>KINGDOM</span></h1>
+  <p class="mono" style="color:#19e6c8"><span class="ko">비공식 팬페이지 · 정보 제공용</span><span class="en">UNOFFICIAL FAN PAGE · INFO ONLY</span></p>
+  <p class="ko">양자 조류에도 무너지지 않는 왕국. 약 60초(평균 블록 시간)마다 금고에 새 블록이 떨어지고, 바다 위 고래 탑은 실제 TDC 상위 지갑 5곳입니다.</p>
+  <p class="en">A kingdom the quantum tide can't wash away. A new block drops into the treasury about every 60 s (avg. block time); the whale towers at sea are the real top 5 TDC wallets.</p>
+  <p class="mono">BLOCK <b id="blk">-</b> <span class="ko">(추정)</span><span class="en">(est.)</span> · TDC <b id="px">-</b></p>
+  <p><span class="ko">드래그 회전 · 휠/핀치 확대 · 고래 탑 클릭 시 지갑 조회</span><span class="en">Drag to orbit · scroll/pinch to zoom · click a whale tower to open its wallet</span></p>
+</div>
+<div class="top">
+  <button id="lang" type="button"><span class="ko">EN</span><span class="en">한국어</span></button>
+  <a class="btn" href="./">← TIDE COIN</a>
+</div>
+<div id="tip"></div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+const isEn = () => document.body.classList.contains('en');
+const setLang = en => { document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'ko'; localStorage.lang = en ? 'en' : 'ko'; showPrice(); };
+$('lang').onclick = () => setLang(!isEn());
+
+// ---------- renderer / camera ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x3d6f78, 80, 170);
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 400);
+camera.position.set(52, 36, 62);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 8, 0);
+Object.assign(controls, { enableDamping: true, autoRotate: true, autoRotateSpeed: 0.5, maxPolarAngle: Math.PI * 0.47, minDistance: 18, maxDistance: 130 });
+
+scene.add(new THREE.HemisphereLight(0xbfe9ff, 0x1d3038, 1.2));
+const sun = new THREE.DirectionalLight(0xffd6a0, 2.4);
+sun.position.set(-40, 60, 30);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, far: 200 });
+scene.add(sun);
+
+// ---------- palette & helpers ----------
+const C = { sand: 0xe8d39a, grass: 0x4fbf5a, dirt: 0x8a5a35, path: 0x9aa4ab, stone: 0x2b343b, trim: 0xcfd6dc,
+  teal: 0x19e6c8, black: 0x0b0f12, wood: 0x7a4a2a, leaf: 0x2f9e4a, roof: 0x0e8f7c, skin: 0xf2c79b, sea: 0x127a8f };
+const mats = {};
+const mat = c => mats[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: c === C.trim ? 0.35 : 0.8,
+  metalness: c === C.trim ? 0.6 : 0, emissive: c === C.teal ? c : 0, emissiveIntensity: 0.35 });
+const box = new THREE.BoxGeometry(1, 1, 1);
+const mesh = (w, h, d, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.castShadow = m.receiveShadow = true; return m; };
+
+// the TIDE symbol mark, drawn on a canvas (same geometry as tide_mark.svg)
+function markTexture(size = 256) {
+  const cv = Object.assign(document.createElement('canvas'), { width: size, height: size }), g = cv.getContext('2d');
+  g.scale(size / 200, size / 200);
+  g.fillStyle = '#000'; g.beginPath(); g.arc(100, 100, 100, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#19e6c8'; g.fillRect(68, 33, 32, 32); g.fillRect(100, 65, 32, 32);
+  g.beginPath(); [[68, 86], [100, 86], [100, 104], [132, 104], [132, 136], [86, 136], [68, 118]].forEach(([x, y]) => g.lineTo(x, y)); g.fill();
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const MARK = markTexture();
+const markMat = new THREE.MeshStandardMaterial({ map: MARK, transparent: true, side: THREE.DoubleSide });
+
+function label(text) {
+  const cv = Object.assign(document.createElement('canvas'), { width: 512, height: 112 }), g = cv.getContext('2d');
+  g.fillStyle = 'rgba(3,8,10,.8)'; g.strokeStyle = '#19e6c8'; g.lineWidth = 4;
+  g.beginPath(); g.roundRect(4, 4, 504, 104, 18); g.fill(); g.stroke();
+  g.fillStyle = '#e8f6f4'; g.font = 'bold 44px ui-monospace,Consolas,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(text, 256, 58);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv) }));
+  s.scale.set(9, 2, 1); return s;
+}
+
+// ---------- voxel island + castle (instanced per colour) ----------
+const vox = {};
+const put = (x, y, z, c) => (vox[c] ??= []).push([x, y, z]);
+const R = 21;
+const topAt = (x, z) => { const d = Math.hypot(x, z); return d < 15 ? 3 : d < 18.5 ? 2 : 1; };
+
+for (let x = -R; x <= R; x++) for (let z = -R; z <= R; z++) {
+  const d = Math.hypot(x, z); if (d > R) continue;
+  const top = topAt(x, z), beach = d >= 18.5, road = Math.abs(x) <= 1 && z > 8 && !beach;
+  for (let y = 0; y < top; y++) put(x, y, z, y < top - 1 ? (beach ? C.sand : C.dirt) : road ? C.path : beach ? C.sand : C.grass);
+}
+// curtain walls with a gate on +Z
+for (let t = -8; t <= 8; t++) for (const [x, z] of [[t, -8], [t, 8], [-8, t], [8, t]]) {
+  for (let y = 3; y <= 6; y++) if (!(z === 8 && Math.abs(x) <= 1 && y <= 5)) put(x, y, z, C.stone);
+  if (t % 2 === 0) put(x, 7, z, C.trim);
+}
+// corner towers: stone, teal windows, stepped roof
+for (const sx of [-8, 8]) for (const sz of [-8, 8]) {
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let y = 3; y <= 11; y++)
+    put(sx + dx, y, sz + dz, y === 8 && (dx === 0) !== (dz === 0) ? C.teal : C.stone);
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) put(sx + dx, 12, sz + dz, C.trim);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) put(sx + dx, 13, sz + dz, C.roof);
+  put(sx, 14, sz, C.roof);
+}
+// central keep: black stone, teal bands, crenellated top, coin pedestal
+for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) {
+  const edge = Math.abs(x) === 3 || Math.abs(z) === 3;
+  for (let y = 3; y <= 12; y++) put(x, y, z, edge && (y === 6 || y === 10) ? C.teal : C.black);
+  if (edge && (x + z) % 2 === 0) put(x, 13, z, C.trim);
+  if (Math.abs(x) <= 1 && Math.abs(z) <= 1) put(x, 13, z, C.trim);
+}
+// trees outside the walls
+for (const [x, z] of [[-15, 7], [16, -4], [-7, 15], [15, 8], [-13, -11], [5, -16], [12, 12], [-16, -2]]) {
+  const b = topAt(x, z);
+  for (let y = b; y < b + 3; y++) put(x, y, z, C.wood);
+  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let y = b + 3; y <= b + 4; y++) put(x + dx, y, z + dz, C.leaf);
+  put(x, b + 5, z, C.leaf);
+}
+{
+  const m4 = new THREE.Matrix4();
+  for (const [c, list] of Object.entries(vox)) {
+    const im = new THREE.InstancedMesh(box, mat(+c), list.length);
+    list.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(p[0], p[1], p[2])));
+    im.castShadow = im.receiveShadow = true;
+    scene.add(im);
+  }
+}
+
+// banner on the keep + waving flags on the towers
+const banner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), markMat);
+banner.position.set(0, 8.5, 3.52); scene.add(banner);
+const flags = [];
+for (const sx of [-8, 8]) for (const sz of [-8, 8]) {
+  const pole = mesh(0.2, 4, 0.2, C.trim); pole.position.set(sx, 16.5, sz); scene.add(pole);
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), markMat);
+  f.geometry.translate(1.2, 0, 0); f.position.set(sx, 17.6, sz); scene.add(f); flags.push(f);
+}
+
+// ---------- the TIDE coin above the keep ----------
+let coin = null;
+new GLTFLoader().load('tide_coin.glb?v=3', g => {
+  coin = g.scene; coin.scale.setScalar(3.2); coin.position.set(0, 18, 0);
+  coin.traverse(o => { o.castShadow = true; });
+  scene.add(coin);
+});
+const glow = new THREE.PointLight(0x19e6c8, 60, 30); glow.position.set(0, 17, 0); scene.add(glow);
+
+// ---------- the sea: a grid of bobbing blocks ----------
+const SEA = [];
+for (let x = -64; x <= 64; x += 2) for (let z = -64; z <= 64; z += 2) { const d = Math.hypot(x, z); if (d > R - 2) SEA.push([x, z, d]); }
+const sea = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1, 2),
+  new THREE.MeshStandardMaterial({ color: C.sea, roughness: 0.25, metalness: 0.1 }), SEA.length);
+sea.receiveShadow = true; scene.add(sea);
+const wave = (x, z, d, t) => 0.35 * Math.sin(t * 1.2 + x * 0.25 + z * 0.18) + 0.2 * Math.sin(t * 0.7 - d * 0.3);
+
+// ---------- citizens ----------
+function citizen(shirt) {
+  const g = new THREE.Group(), limb = (c, x, y) => { const p = new THREE.Group(); const m = mesh(0.42, 0.9, 0.42, c); m.position.y = -0.45; p.add(m); p.position.set(x, y, 0); g.add(p); return p; };
+  const legs = [limb(C.black, -0.22, 0.9), limb(C.black, 0.22, 0.9)];
+  const torso = mesh(1, 1, 0.5, shirt); torso.position.y = 1.4; g.add(torso);
+  const arms = [limb(shirt, -0.72, 1.85), limb(shirt, 0.72, 1.85)];
+  const head = mesh(0.7, 0.7, 0.7, C.skin); head.position.y = 2.25; g.add(head);
+  for (const ex of [-0.15, 0.15]) { const e = mesh(0.1, 0.12, 0.02, C.black); e.position.set(ex, 2.32, 0.36); g.add(e); }
+  g.userData = { legs, arms }; scene.add(g); return g;
+}
+const people = [];
+const shirts = [C.teal, C.trim, C.roof, 0xff7a59, 0xffd166, C.teal];
+for (let i = 0; i < 6; i++) people.push({ g: citizen(shirts[i]), r: 5.6, a: i * Math.PI / 3, v: 0.25 + 0.05 * (i % 3) });
+for (let i = 0; i < 8; i++) people.push({ g: citizen(shirts[(i + 2) % 6]), r: 14.3, a: i * Math.PI / 4, v: -(0.12 + 0.03 * (i % 2)) });
+
+// ---------- boats ----------
+const boats = [];
+for (let i = 0; i < 3; i++) {
+  const b = new THREE.Group();
+  const hull = mesh(4, 1, 1.6, C.wood); b.add(hull);
+  const mast = mesh(0.2, 3.4, 0.2, C.trim); mast.position.y = 2.2; b.add(mast);
+  const sail = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.2), markMat); sail.position.set(0, 2.5, 0.12); b.add(sail);
+  scene.add(b); boats.push({ b, a: i * 2.1, r: 27 + i * 3 });
+}
+
+// ---------- whale towers: real top-5 wallets ----------
+const towers = [];
+let data = null;
+fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+  data = d; blockNo = d.blockcount + Math.floor((Date.now() / 1000 - d.updated) / 60); showBlock();
+  const top = d.richlist.slice(0, 5), max = top[0].balance;
+  top.forEach((w, i) => {
+    const a = i / 5 * Math.PI * 2 + 0.6, x = Math.cos(a) * 36, z = Math.sin(a) * 36, h = 4 + w.balance / max * 16;
+    const islet = mesh(6, 1.2, 6, C.sand); islet.position.set(x, 0.2, z); scene.add(islet);
+    const t = mesh(3, h, 3, C.black); t.position.set(x, 0.8 + h / 2, z); t.userData = w; scene.add(t); towers.push(t);
+    const cap = mesh(3.6, 0.8, 3.6, C.teal); cap.position.set(x, 1.2 + h, z); cap.userData = w; scene.add(cap); towers.push(cap);
+    const l = label(`#${w.rank} · ${(w.balance / 1e6).toFixed(2)}M TDC`); l.position.set(x, 3.6 + h, z); scene.add(l);
+  });
+}).catch(() => {});
+
+// ---------- treasury: a new block lands roughly every block time ----------
+let blockNo = null;
+const showBlock = () => { $('blk').textContent = blockNo ? blockNo.toLocaleString('en-US') : '-'; };
+const pile = [], falling = [];
+const PILE = new THREE.Vector3(5, 2.5, 12);
+function dropBlock(instant) {
+  const n = pile.length % 48, lx = n % 4, lz = Math.floor(n / 4) % 4, ly = Math.floor(n / 16);
+  if (pile.length && n === 0) pile.splice(0).forEach(m => scene.remove(m));          // ponytail: pile resets at 48 blocks
+  const m = mesh(0.9, 0.9, 0.9, C.teal);
+  const target = new THREE.Vector3(PILE.x + lx - 1.5, PILE.y + 0.45 + ly * 0.9, PILE.z + lz - 1.5);
+  m.position.set(target.x, instant ? target.y : 40, target.z);
+  scene.add(m); pile.push(m);
+  if (!instant) falling.push({ m, y: target.y, v: 0 });
+}
+for (let i = 0; i < 7; i++) dropBlock(true);
+setInterval(() => { dropBlock(false); if (blockNo) { blockNo++; showBlock(); } }, 60000);
+
+// ---------- price ----------
+let price = null;
+function showPrice() { if (price) $('px').textContent = isEn() ? '$' + price.usd.toFixed(4) : '₩' + price.krw.toFixed(2); }
+fetch('https://api.coingecko.com/api/v3/simple/price?ids=tidecoin&vs_currencies=usd,krw')
+  .then(r => r.json()).then(j => { price = j.tidecoin; showPrice(); }).catch(() => {});
+
+// ---------- picking whale towers ----------
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('tip');
+let downAt = null;
+const pick = e => { ptr.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(ptr, camera); return ray.intersectObjects(towers)[0]?.object.userData; };
+renderer.domElement.addEventListener('pointermove', e => {
+  const w = pick(e);
+  tip.style.display = w ? 'block' : 'none';
+  renderer.domElement.style.cursor = w ? 'pointer' : '';
+  if (w) { tip.textContent = `#${w.rank} ${w.address} · ${w.balance.toLocaleString('en-US', { maximumFractionDigits: 0 })} TDC`; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 14 + 'px'; }
+});
+renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
+  const w = pick(e);
+  if (w) open('https://explorer.tidecoin.org/address/' + w.address, '_blank', 'noopener');
+});
+
+// ---------- loop ----------
+const m4 = new THREE.Matrix4(), clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  SEA.forEach(([x, z, d], i) => sea.setMatrixAt(i, m4.makeTranslation(x, -0.2 + wave(x, z, d, t), z)));
+  sea.instanceMatrix.needsUpdate = true;
+  if (coin) { coin.rotation.y = t * 0.8; coin.position.y = 18 + Math.sin(t * 1.5) * 0.4; }
+  glow.intensity = 50 + Math.sin(t * 2) * 15;
+  flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 2.5 + i) * 0.35; });
+  for (const p of people) {
+    p.a += p.v * dt * 0.4;
+    const { g } = p, s = Math.sign(p.v);
+    g.position.set(Math.cos(p.a) * p.r, 2.5, Math.sin(p.a) * p.r);
+    g.rotation.y = -p.a + (s > 0 ? Math.PI : 0);
+    const sw = Math.sin(t * 7 + p.r * p.a) * 0.6;
+    g.userData.legs[0].rotation.x = sw; g.userData.legs[1].rotation.x = -sw;
+    g.userData.arms[0].rotation.x = -sw; g.userData.arms[1].rotation.x = sw;
+  }
+  for (const o of boats) {
+    o.a += dt * 0.05;
+    const x = Math.cos(o.a) * o.r, z = Math.sin(o.a) * o.r;
+    o.b.position.set(x, 0.6 + wave(x, z, o.r, t), z);
+    o.b.rotation.set(Math.sin(t + o.a) * 0.06, -o.a, Math.sin(t * 1.3 + o.r) * 0.05);
+  }
+  for (let i = falling.length - 1; i >= 0; i--) {
+    const f = falling[i]; f.v += 40 * dt; f.m.position.y -= f.v * dt; f.m.rotation.y += dt * 4;
+    if (f.m.position.y <= f.y) { f.m.position.y = f.y; f.m.rotation.y = 0; falling.splice(i, 1); }
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+setLang(localStorage.lang ? localStorage.lang === 'en' : !navigator.language.startsWith('ko'));
+</script>
+</body>
+</html>
