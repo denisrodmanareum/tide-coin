@@ -10,6 +10,7 @@
     font:15px/1.5 "Pretendard","Segoe UI",system-ui,sans-serif; }
   body.en .ko, body:not(.en) .en { display:none !important; }
   body.night .d, body:not(.night) .n { display:none; }
+  body.embed .hud, body.embed .top a, body.embed #lang { display:none; }
   canvas { display:block; touch-action:none; }
   .hud { position:fixed; left:16px; top:16px; max-width:340px; background:rgba(3,8,10,.72); border:1px solid #15282c;
     border-radius:12px; padding:14px 16px; backdrop-filter:blur(6px); }
@@ -62,7 +63,9 @@ const $ = id => document.getElementById(id);
 const isEn = () => document.body.classList.contains('en');
 const setLang = en => { document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'ko'; localStorage.lang = en ? 'en' : 'ko'; showPrice(); };
 $('lang').onclick = () => setLang(!isEn());
-const lowEnd = innerWidth < 700 || matchMedia('(pointer: coarse)').matches;   // phones skip AO and use smaller reflections
+const embed = new URLSearchParams(location.search).has('embed');                // inside the homepage card: no HUD, no wheel zoom
+document.body.classList.toggle('embed', embed);
+const lowEnd = embed || innerWidth < 700 || matchMedia('(pointer: coarse)').matches;   // phones skip AO and use smaller reflections
 
 // ---------- renderer / camera ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -80,7 +83,7 @@ const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 90
 camera.position.set(52, 36, 62);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 8, 0);
-Object.assign(controls, { enableDamping: true, autoRotate: true, autoRotateSpeed: 0.5, maxPolarAngle: Math.PI * 0.47, minDistance: 18, maxDistance: 130 });
+Object.assign(controls, { enableDamping: true, autoRotate: true, autoRotateSpeed: 0.5, maxPolarAngle: Math.PI * 0.47, minDistance: 18, maxDistance: 130, enableZoom: !embed });
 
 const hemi = new THREE.HemisphereLight(0xbfe9ff, 0x1d3038, 1);
 scene.add(hemi);

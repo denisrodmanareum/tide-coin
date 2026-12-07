@@ -11,9 +11,8 @@
   :root { --bg:#030608; --panel:#0a1216; --line:#15282c; --ink:#dcebea; --dim:#7d9896; --teal:#19e6c8; --up:#19e6a0; --down:#ff5d6c; }
   * { box-sizing:border-box; }
   html { scroll-behavior:smooth; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.7 "Pretendard","Segoe UI",system-ui,sans-serif;
-    background-image:linear-gradient(rgba(25,230,200,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(25,230,200,.035) 1px,transparent 1px);
-    background-size:32px 32px; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.7 "Pretendard","Segoe UI",system-ui,sans-serif; }
+  #lattice { position:fixed; inset:0; width:100%; height:100%; z-index:-1; pointer-events:none; opacity:.6; }
   body.en .ko, body:not(.en) .en { display:none !important; }
   a { color:var(--teal); text-decoration:none; } a:hover { text-decoration:underline; }
   .wrap { max-width:1140px; margin:0 auto; padding:0 24px; }
@@ -72,15 +71,50 @@
   .fanbar { background:#0b1d1f; border-bottom:1px solid var(--line); color:var(--dim); font-size:13px; text-align:center; padding:7px 16px; }
   .fanbar b { color:var(--teal); }
   .badge { font:600 10px ui-monospace,Consolas,monospace; letter-spacing:.1em; color:var(--teal); border:1px solid var(--teal); border-radius:4px; padding:1px 5px; }
-  @media (max-width:860px) { header { grid-template-columns:1fr; padding-top:24px; } nav .links { display:none; } }
+  .ticker { overflow:hidden; white-space:nowrap; border-bottom:1px solid var(--line); background:rgba(3,6,8,.92); font:12px ui-monospace,Consolas,monospace; color:var(--dim); }
+  .ticker .track { display:inline-flex; gap:40px; padding:6px 0; animation:tick 50s linear infinite; }
+  .ticker:hover .track { animation-play-state:paused; }
+  .ticker b { color:#fff; font-weight:600; } .ticker em { font-style:normal; }
+  @keyframes tick { to { transform:translateX(-50%); } }
+  .chart { margin-top:14px; }
+  .chart .head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; }
+  .chart .tabs { display:flex; gap:6px; }
+  .chart .tabs button { padding:3px 12px; font-size:12px; }
+  .chart .tabs button.on { background:var(--teal); color:#002a24; }
+  .chart svg { width:100%; height:220px; display:block; margin-top:10px; touch-action:pan-y; }
+  #chartTip { font:13px ui-monospace,Consolas,monospace; color:var(--ink); }
+  .qday { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; margin:22px 0; }
+  .qday .v { font:700 30px ui-monospace,Consolas,monospace; color:#fff; letter-spacing:.02em; }
+  .qday .tide { border-color:var(--teal); box-shadow:inset 0 0 28px rgba(25,230,200,.14); }
+  .qday .tide .v { color:var(--teal); }
+  .sig { margin-top:30px; }
+  .sig .row { display:grid; grid-template-columns:170px 1fr 84px; gap:12px; align-items:center; font-size:14px; margin:7px 0; }
+  .sig .track { height:16px; background:var(--line); border-radius:4px; overflow:hidden; }
+  .sig .track i { display:block; height:100%; width:0; min-width:3px; background:#3c6c67; border-radius:4px; transition:width 1.3s cubic-bezier(.2,.8,.2,1); }
+  .sig .row.tide i { background:var(--teal); box-shadow:0 0 14px var(--teal); }
+  .sig .row.tide span:first-child { color:var(--teal); font-weight:700; }
+  .sig .row.bad i { background:var(--down); }
+  .sig .r { text-align:right; font-family:ui-monospace,Consolas,monospace; }
+  .reveal { opacity:0; transform:translateY(28px); transition:opacity .8s, transform .8s; }
+  .reveal.in { opacity:1; transform:none; }
+  .kingdom { position:relative; height:440px; border-radius:14px; overflow:hidden; border:1px solid var(--line); margin-top:22px;
+    background:#06131c center/cover no-repeat; display:grid; place-items:center; }
+  .kingdom iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+  .kingdom .play { position:relative; display:flex; flex-direction:column; align-items:center; gap:10px; background:rgba(3,8,10,.7);
+    padding:18px 28px; border-radius:12px; backdrop-filter:blur(4px); }
+  @media (prefers-reduced-motion: reduce) { .reveal { opacity:1; transform:none; transition:none; } .ticker .track { animation:none; } .sig .track i { transition:none; } }
+  @media (max-width:860px) { header { grid-template-columns:1fr; padding-top:24px; } nav .links { display:none; }
+    .sig .row { grid-template-columns:110px 1fr 70px; font-size:12px; } .kingdom { height:340px; } }
 </style>
 </head>
 <body>
+<canvas id="lattice" aria-hidden="true"></canvas>
 
 <div class="fanbar">
   <span class="ko"><b>비공식 팬페이지</b> · TIDE(Tidecoin, TDC) 정보를 모아 보여주는 홈페이지입니다. 공식 사이트는 <a href="https://tidecoin.org" target="_blank" rel="noopener">tidecoin.org</a>입니다.</span>
   <span class="en"><b>Unofficial fan page</b> · an informational site about TIDE (Tidecoin, TDC). The official site is <a href="https://tidecoin.org" target="_blank" rel="noopener">tidecoin.org</a>.</span>
 </div>
+<div class="ticker" aria-label="TDC ticker"><div class="track" id="ticker"><span>TIDE · TDC · POST-QUANTUM SINCE 2020</span></div></div>
 
 <nav><div class="wrap">
   <a class="brand" href="#"><img src="tide_mark.svg" alt="">TIDE COIN <span class="badge">FAN</span></a>
@@ -146,6 +180,13 @@
       <div class="s" id="mcapUsd">-</div>
     </div>
   </div>
+  <div class="card chart">
+    <div class="head">
+      <div id="chartTip">-</div>
+      <div class="tabs" id="chartTabs"><button type="button" data-days="1">24H</button><button type="button" data-days="7" class="on">7D</button><button type="button" data-days="30">30D</button></div>
+    </div>
+    <svg id="chartSvg" viewBox="0 0 800 220" preserveAspectRatio="none" role="img" aria-label="TDC price chart"></svg>
+  </div>
 </section>
 
 <section id="network">
@@ -189,6 +230,11 @@
 
 <section id="threat">
   <h2><small>05 · THE THREAT</small><span class="ko">왜 양자보안인가</span><span class="en">Why post-quantum</span></h2>
+  <div class="qday">
+    <div class="card stat"><div class="k"><span class="ko">NIST 양자 취약 알고리즘 사용 중단(2030년 이후)까지</span><span class="en">Until NIST deprecates quantum-vulnerable crypto (after 2030)</span></div><div class="v" id="q2030">-</div></div>
+    <div class="card stat"><div class="k"><span class="ko">NIST 표준 하 사용 금지(2035년 이후)까지</span><span class="en">Until it is disallowed under NIST (after 2035)</span></div><div class="v" id="q2035">-</div></div>
+    <div class="card stat tide"><div class="k"><span class="ko">TIDE가 이미 양자내성으로 운영된 시간</span><span class="en">TIDE has already run quantum-resistant for</span></div><div class="v" id="qTide">-</div></div>
+  </div>
   <div class="grid">
     <div class="card"><h3>Shor's algorithm</h3>
       <p class="ko">충분한 규모의 양자컴퓨터는 비트코인 등 대부분의 체인이 쓰는 ECDSA 개인키를 공개키로부터 계산해낼 수 있습니다.</p>
@@ -230,6 +276,19 @@
       <p class="ko">P2WSH-512 스크립트 해시로 Grover 알고리즘 하에서도 256비트 보안을 유지합니다.</p>
       <p class="en">P2WSH-512 script hashing keeps 256-bit security under Grover's algorithm.</p></div>
   </div>
+  <div class="card sig">
+    <h3><span class="ko">서명 크기 비교 (바이트)</span><span class="en">Signature size (bytes)</span></h3>
+    <p class="ko">서명이 작을수록 블록 공간과 수수료를 아낍니다. ECDSA는 작지만 양자컴퓨터에 취약하고, TIDE의 Falcon-512는 양자내성 서명 중 가장 작습니다.</p>
+    <p class="en">Smaller signatures save block space and fees. ECDSA is small but quantum-vulnerable; TIDE's Falcon-512 is the smallest post-quantum option.</p>
+    <div class="row bad"><span>ECDSA <span class="note">(BTC)</span></span><div class="track"><i data-w="0.9"></i></div><span class="r">~72</span></div>
+    <div class="row tide"><span>Falcon-512 · TIDE</span><div class="track"><i data-w="8.5"></i></div><span class="r">666</span></div>
+    <div class="row"><span>Falcon-1024</span><div class="track"><i data-w="16.3"></i></div><span class="r">1,280</span></div>
+    <div class="row"><span>ML-DSA-44</span><div class="track"><i data-w="30.8"></i></div><span class="r">2,420</span></div>
+    <div class="row"><span>ML-DSA-65</span><div class="track"><i data-w="42.1"></i></div><span class="r">3,309</span></div>
+    <div class="row"><span>ML-DSA-87</span><div class="track"><i data-w="58.9"></i></div><span class="r">4,627</span></div>
+    <div class="row"><span>SLH-DSA-128s</span><div class="track"><i data-w="100"></i></div><span class="r">7,856</span></div>
+    <p class="note"><span class="ko">ECDSA는 DER 인코딩 최대값, Falcon은 최대값 기준. 출처: FIPS 204/205, Falcon 사양, Tidecoin README.</span><span class="en">ECDSA DER max; Falcon max. Sources: FIPS 204/205, Falcon spec, Tidecoin README.</span></p>
+  </div>
   <div style="overflow-x:auto;margin-top:26px">
   <table>
     <tr><th><span class="ko">항목</span><span class="en">Spec</span></th><th></th></tr>
@@ -244,8 +303,20 @@
   </div>
 </section>
 
+<section id="kingdom">
+  <h2><small>07 · TIDE KINGDOM</small><span class="ko">TIDE 왕국 3D</span><span class="en">TIDE Kingdom 3D</span></h2>
+  <p class="note ko">블록으로 지은 양자내성 왕국. 바다 위 고래 탑은 실제 TDC 상위 지갑이고, 금고에는 약 1분마다 새 블록이 쌓입니다. 낮/밤 전환을 지원합니다.</p>
+  <p class="note en">A block-built quantum-proof kingdom. The whale towers are the real top TDC wallets, and a new block lands in the treasury about every minute. Day/night included.</p>
+  <div class="kingdom" id="kingdomBox" style="background-image:url(kingdom_poster.jpg)">
+    <div class="play">
+      <button class="btn solid" id="kingdomPlay" type="button">▶ <span class="ko">여기서 미리보기</span><span class="en">Preview here</span></button>
+      <a href="kingdom.html"><span class="ko">전체 화면으로 입장 ↗</span><span class="en">Enter full screen ↗</span></a>
+    </div>
+  </div>
+</section>
+
 <section id="exchanges">
-  <h2><small>07 · EXCHANGES & WALLETS</small><span class="ko">거래소 · 지갑 · 커뮤니티</span><span class="en">Exchanges · wallets · community</span></h2>
+  <h2><small>08 · EXCHANGES & WALLETS</small><span class="ko">거래소 · 지갑 · 커뮤니티</span><span class="en">Exchanges · wallets · community</span></h2>
   <div class="grid">
     <div class="card ex"><h3>TIDECOIN.EXCHANGE</h3>
       <p class="ko">포스트-양자 코인 전문 거래소.</p><p class="en">Exchange focused on post-quantum coins.</p>
@@ -284,7 +355,9 @@ const chg = (el, v) => { el.textContent = (v >= 0 ? '▲ ' : '▼ ') + Math.abs(
 let price = null, data = null;
 
 // language: saved choice, else browser language
-const setLang = en => { document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'ko'; localStorage.lang = en ? 'en' : 'ko'; renderRich(); };
+const setLang = en => { document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'ko'; localStorage.lang = en ? 'en' : 'ko'; renderRich(); loadChart(); };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let netShown = false;
 $('lang').onclick = () => setLang(!document.body.classList.contains('en'));
 
 async function loadPrice() {
@@ -296,7 +369,7 @@ async function loadPrice() {
     $('dogeKrw').textContent = '₩' + num(d.krw, 2); $('dogeUsd').textContent = '$' + num(d.usd, 4); chg($('dogeChg'), d.usd_24h_change);
     $('tdcDoge').textContent = num(t.usd / d.usd, 3) + ' Ð';
     $('priceTime').textContent = new Date().toLocaleTimeString();
-    renderMcap(); renderRich();
+    renderMcap(); renderRich(); renderTicker();
   } catch (e) { $('priceTime').textContent = 'price unavailable'; }
 }
 
@@ -319,18 +392,144 @@ async function loadData() {
   try {
     data = await (await fetch('data.json', { cache: 'no-cache' })).json();
     $('dataTime').textContent = new Date(data.updated * 1000).toLocaleString();
-    $('nBlock').textContent = num(data.blockcount);
-    $('nSupply').textContent = num(data.supply);
-    const pct = data.supply / 21e6 * 100;
-    $('nMined').style.width = pct + '%'; $('nMinedPct').textContent = pct.toFixed(2) + '% mined';
-    $('nHash').textContent = num(data.hashrate_khs / 1000, 2) + ' MH/s';
+    if (netShown) netCount();
     $('nDiff').textContent = num(data.difficulty, 4); $('nPeers').textContent = data.connections + ' peers';
+    renderTicker();
     const tiers = [['t_1_25', 'Top 1–25', '#19e6c8'], ['t_26_50', '26–50', '#13a892'], ['t_51_75', '51–75', '#0e7a6b'], ['t_76_100', '76–100', '#0a5048'], ['t_101plus', '101+', '#3a4a4c']];
     $('distBar').innerHTML = tiers.map(([k, , c]) => `<i style="width:${data.distribution[k].percent}%;background:${c}"></i>`).join('');
     $('distLegend').innerHTML = tiers.map(([k, l, c]) => `<span><b style="background:${c}"></b>${l} · ${data.distribution[k].percent}%</span>`).join('');
     renderMcap(); renderRich();
   } catch (e) { $('dataTime').textContent = 'data unavailable'; }
 }
+
+// ---- network numbers count up the first time the section scrolls into view ----
+function countUp(el, v, d = 0, suffix = '') {
+  if (reduce) { el.textContent = num(v, d) + suffix; return; }
+  const t0 = performance.now();
+  const step = t => { const k = Math.min(1, (t - t0) / 1500), e = 1 - Math.pow(1 - k, 3); el.textContent = num(v * e, d) + suffix; if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function netCount() {
+  const pct = data.supply / 21e6 * 100;
+  countUp($('nBlock'), data.blockcount); countUp($('nSupply'), data.supply);
+  countUp($('nHash'), data.hashrate_khs / 1000, 2, ' MH/s');
+  $('nMined').style.transition = reduce ? '' : 'width 1.5s ease-out';
+  $('nMined').style.width = pct + '%'; $('nMinedPct').textContent = pct.toFixed(2) + '% mined';
+}
+
+// ---- ticker ----
+function renderTicker() {
+  const items = [], arrow = v => `<em class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'}${Math.abs(v).toFixed(2)}%</em>`;
+  if (price) {
+    const t = price.tidecoin, d = price.dogecoin;
+    items.push(`TDC <b>₩${num(t.krw, 2)}</b> · <b>$${num(t.usd, 4)}</b> ${arrow(t.usd_24h_change)}`,
+      `DOGE <b>₩${num(d.krw, 2)}</b> · <b>$${num(d.usd, 4)}</b> ${arrow(d.usd_24h_change)}`,
+      `TDC/DOGE <b>${num(t.usd / d.usd, 3)} Ð</b>`);
+  }
+  if (data) items.push(`BLOCK <b>#${num(data.blockcount)}</b>`, `SUPPLY <b>${num(data.supply)} TDC</b>`,
+    `HASHRATE <b>${num(data.hashrate_khs / 1000, 2)} MH/s</b>`, `PEERS <b>${data.connections}</b>`);
+  if (price && data) items.push(`MCAP <b>$${num(price.tidecoin.usd * data.supply)}</b>`);
+  items.push('FALCON-512 · ML-KEM-512 · POST-QUANTUM SINCE 2020');
+  const html = items.map(s => `<span>${s}</span>`).join('');
+  $('ticker').innerHTML = html + html;   // doubled so the -50% scroll loops seamlessly
+}
+
+// ---- price chart (CoinGecko market_chart, KRW in Korean, USD in English) ----
+let chartDays = 7;
+async function loadChart() {
+  const cur = document.body.classList.contains('en') ? 'usd' : 'krw';
+  try {
+    const j = await (await fetch(`https://api.coingecko.com/api/v3/coins/tidecoin/market_chart?vs_currency=${cur}&days=${chartDays}`)).json();
+    drawChart(j.prices, cur);
+  } catch (e) { $('chartTip').textContent = 'chart unavailable'; }
+}
+function drawChart(pts, cur) {
+  const W = 800, H = 220, P = 6, xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const x0 = xs[0], x1 = xs.at(-1), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = x => P + (x - x0) / (x1 - x0) * (W - 2 * P), Y = y => H - P - (y - y0) / ((y1 - y0) || 1) * (H - 2 * P);
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const up = ys.at(-1) >= ys[0], c = up ? '#19e6a0' : '#ff5d6c';
+  const svg = $('chartSvg');
+  svg.innerHTML = `<defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c}" stop-opacity=".35"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line}L${X(x1)},${H}L${X(x0)},${H}Z" fill="url(#cg)"/>
+    <path d="${line}" fill="none" stroke="${c}" stroke-width="2" vector-effect="non-scaling-stroke"/>
+    <line id="cx" y1="0" y2="${H}" stroke="#7d9896" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" visibility="hidden"/>`;
+  const fmt = v => cur === 'usd' ? '$' + num(v, 4) : '₩' + num(v, 2);
+  const pct = (ys.at(-1) / ys[0] - 1) * 100;
+  const label = chartDays === 1 ? '24h' : chartDays + 'd';
+  const summary = `TDC ${fmt(ys.at(-1))} · ${pct >= 0 ? '▲' : '▼'}${Math.abs(pct).toFixed(2)}% (${label}) · H ${fmt(y1)} · L ${fmt(y0)}`;
+  const tip = $('chartTip'), cx = svg.querySelector('#cx');
+  tip.textContent = summary;
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect(), tx = x0 + ((e.clientX - r.left) / r.width * W - P) / (W - 2 * P) * (x1 - x0);
+    let i = 0; while (i < pts.length - 1 && pts[i + 1][0] < tx) i++;
+    const p = pts[i];
+    cx.setAttribute('x1', X(p[0])); cx.setAttribute('x2', X(p[0])); cx.setAttribute('visibility', 'visible');
+    tip.textContent = `${new Date(p[0]).toLocaleString()} · ${fmt(p[1])}`;
+  };
+  svg.onpointerleave = () => { cx.setAttribute('visibility', 'hidden'); tip.textContent = summary; };
+}
+$('chartTabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  chartDays = +b.dataset.days;
+  $('chartTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  loadChart();
+};
+
+// ---- Q-Day countdown ----
+function tickQday() {
+  const now = Date.now(), fmt = ms => {
+    const s = Math.max(0, Math.floor(ms / 1000)), p = n => String(n).padStart(2, '0');
+    return `${num(Math.floor(s / 86400))}d ${p(Math.floor(s % 86400 / 3600))}:${p(Math.floor(s % 3600 / 60))}:${p(s % 60)}`;
+  };
+  $('q2030').textContent = fmt(Date.UTC(2031, 0, 1) - now);
+  $('q2035').textContent = fmt(Date.UTC(2036, 0, 1) - now);
+  $('qTide').textContent = fmt(now - Date.UTC(2020, 11, 27));
+}
+tickQday(); setInterval(tickQday, 1000);
+
+// ---- scroll reveal (also starts the network count-up and the signature bars) ----
+const io = new IntersectionObserver(entries => entries.forEach(e => {
+  if (!e.isIntersecting) return;
+  e.target.classList.add('in'); io.unobserve(e.target);
+  if (e.target.id === 'network') { netShown = true; if (data) netCount(); }
+  e.target.querySelectorAll('.sig i').forEach(i => { i.style.width = i.dataset.w + '%'; });
+}), { threshold: 0.12 });
+document.querySelectorAll('section').forEach(s => { s.classList.add('reveal'); io.observe(s); });
+
+// ---- kingdom: load the heavy 3D scene only on click ----
+$('kingdomPlay').onclick = () => { $('kingdomBox').innerHTML = '<iframe src="kingdom.html?embed=1" title="TIDE Kingdom" allow="fullscreen"></iframe>'; };
+
+// ---- quantum-lattice background: a perspective grid that rolls like a tide ----
+(() => {
+  const cv = $('lattice'), g = cv.getContext('2d'), NX = 30, NZ = 20;
+  let W, H;
+  const resize = () => { const r = Math.min(devicePixelRatio, 2); W = innerWidth; H = innerHeight; cv.width = W * r; cv.height = H * r; g.setTransform(r, 0, 0, r, 0, 0); };
+  resize(); addEventListener('resize', resize);
+  const frame = ms => {
+    const t = ms / 1000, P = [];
+    g.clearRect(0, 0, W, H);
+    for (let j = 0; j < NZ; j++) {
+      const z = 1.2 + j * 0.42, row = [];
+      for (let i = 0; i < NX; i++) {
+        const x = (i / (NX - 1) - 0.5) * 16, y = 0.35 * Math.sin(t * 0.8 + x * 0.5 + z * 0.9) + 0.2 * Math.sin(t * 0.5 - x * 0.3 + z * 0.4);
+        row.push([W / 2 + x / z * W * 0.32, H * 0.45 + (1.6 - y) / z * H * 0.5, y, z]);
+      }
+      P.push(row);
+    }
+    for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+      const [sx, sy, y, z] = P[j][i], a = Math.max(0, 0.55 - z * 0.055);
+      g.strokeStyle = `rgba(25,230,200,${a * 0.45})`;
+      g.beginPath();
+      if (i < NX - 1) { g.moveTo(sx, sy); g.lineTo(P[j][i + 1][0], P[j][i + 1][1]); }
+      if (j < NZ - 1) { g.moveTo(sx, sy); g.lineTo(P[j + 1][i][0], P[j + 1][i][1]); }
+      g.stroke();
+      if (y > 0.3) { g.fillStyle = `rgba(25,230,200,${a * 1.5})`; g.fillRect(sx - 1.5, sy - 1.5, 3, 3); }
+    }
+    if (!reduce) requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+})();
 
 setLang(localStorage.lang ? localStorage.lang === 'en' : !navigator.language.startsWith('ko'));
 loadData(); loadPrice(); setInterval(loadPrice, 60000);
