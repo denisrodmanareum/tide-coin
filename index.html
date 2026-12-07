@@ -1021,7 +1021,7 @@ function aquarium() {
   let keys = [], taps = [];
   const party = () => {
     partyUntil = performance.now() + 10000;
-    $('critters').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => $('critters').scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);   // after the arrow keys' own scrolling settles
     critters.rain(30);
     toast('🎉 파티 모드! 시바와 친구들이 신났어요', '🎉 Party mode! Shiba and friends go wild');
   };
