@@ -932,7 +932,7 @@ function aquarium() {
     for (const r of ripples) { g.strokeStyle = `rgba(25,230,200,${r.life * 2})`; g.beginPath(); g.arc(r.x, r.y, (0.5 - r.life) * 40 + 4, 0, 7); g.stroke(); }
     g.fillStyle = '#19e6c8'; g.font = FONT(800, 15); g.fillText('FALCON-512', rx, ry + 5);
     g.font = FONT(700, 13);
-    g.fillText(t < 0 ? (en ? 'Falcon-512 · TIDE' : 'Falcon-512 · TIDE') : broken || t > 3.4 ? (en ? '🔒 No shortcut: still safe' : '🔒 지름길 없음: 안전') : (en ? `Lattice attack 0% · ${hitsR} qubits blocked` : `격자 공격 0% · 큐비트 ${hitsR}개 차단`), rx, ry + RAD + 24);
+    g.fillText(t < 0 ? (en ? 'Falcon-512 · TIDE' : 'Falcon-512 · TIDE') : broken || t > 3.4 ? (en ? '🔒 No shortcut: still safe' : '🔒 지름길 없음: 안전') : (en ? `Lattice attack 0%${W > 640 ? ` · ${hitsR} qubits blocked` : ''}` : `격자 공격 0%${W > 640 ? ` · 큐비트 ${hitsR}개 차단` : ''}`), rx, ry + RAD + 24);
   }
 
   const loop = ms => {
