@@ -6,13 +6,10 @@
 <title>TIDE KINGDOM</title>
 <link rel="icon" href="tide_mark.svg" type="image/svg+xml">
 <style>
-  html { background:linear-gradient(#3a9ad9 0%, #8fd0f0 60%, #f6e2b8 100%); }
-  html, body { margin:0; height:100%; overflow:hidden; color:#e8f6f4;
+  html, body { margin:0; height:100%; overflow:hidden; background:#06131c; color:#e8f6f4;
     font:15px/1.5 "Pretendard","Segoe UI",system-ui,sans-serif; }
-  body::before { content:""; position:fixed; inset:0; z-index:-1; opacity:var(--night, 0);
-    background:linear-gradient(#01030a 0%, #041220 60%, #0a2636 100%); }
-  body.night .d, body:not(.night) .n { display:none; }
   body.en .ko, body:not(.en) .en { display:none !important; }
+  body.night .d, body:not(.night) .n { display:none; }
   canvas { display:block; touch-action:none; }
   .hud { position:fixed; left:16px; top:16px; max-width:340px; background:rgba(3,8,10,.72); border:1px solid #15282c;
     border-radius:12px; padding:14px 16px; backdrop-filter:blur(6px); }
@@ -25,7 +22,7 @@
     background:rgba(3,8,10,.72); color:#19e6c8; padding:6px 12px; text-decoration:none; }
   #tip { position:fixed; pointer-events:none; background:#03080a; border:1px solid #19e6c8; border-radius:6px;
     padding:4px 8px; font:12px ui-monospace,Consolas,monospace; display:none; }
-  @media (max-width:600px) { .hud { right:16px; top:60px; max-width:none; } .hud p:nth-of-type(1) { display:none; } }
+  @media (max-width:600px) { .hud { right:16px; top:60px; max-width:none; } .hud p:nth-of-type(2) { display:none; } }
 </style>
 </head>
 <body>
@@ -52,15 +49,24 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Water } from 'three/addons/objects/Water.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const $ = id => document.getElementById(id);
 const isEn = () => document.body.classList.contains('en');
 const setLang = en => { document.body.classList.toggle('en', en); document.documentElement.lang = en ? 'en' : 'ko'; localStorage.lang = en ? 'en' : 'ko'; showPrice(); };
 $('lang').onclick = () => setLang(!isEn());
+const lowEnd = innerWidth < 700 || matchMedia('(pointer: coarse)').matches;   // phones skip AO and use smaller reflections
 
 // ---------- renderer / camera ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, lowEnd ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -68,30 +74,40 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x3d6f78, 80, 170);
-const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 400);
+scene.fog = new THREE.Fog(0xbfe6f5, 90, 220);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 900);
 camera.position.set(52, 36, 62);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 8, 0);
 Object.assign(controls, { enableDamping: true, autoRotate: true, autoRotateSpeed: 0.5, maxPolarAngle: Math.PI * 0.47, minDistance: 18, maxDistance: 130 });
 
-const hemi = new THREE.HemisphereLight(0xbfe9ff, 0x1d3038, 1.2);
+const hemi = new THREE.HemisphereLight(0xbfe9ff, 0x1d3038, 1);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffd6a0, 2.4);
-sun.position.set(-40, 60, 30);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
 Object.assign(sun.shadow.camera, { left: -48, right: 48, top: 48, bottom: -48, far: 200 });
 scene.add(sun);
 
+// gradient sky dome (opaque canvas, so bloom/AO work)
+const sky = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { top: { value: new THREE.Color() }, mid: { value: new THREE.Color() }, bot: { value: new THREE.Color() } },
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform vec3 top, mid, bot; varying vec3 vP; void main(){ float h = vP.y; gl_FragColor = vec4(h > 0.0 ? mix(mid, top, smoothstep(0.0, 0.55, h)) : mix(mid, bot, smoothstep(0.0, -0.15, h)), 1.0); }',
+}));
+scene.add(sky);
+
 // ---------- palette & helpers ----------
-const C = { sand: 0xe8d39a, grass: 0x4fbf5a, dirt: 0x8a5a35, path: 0x9aa4ab, stone: 0x2b343b, trim: 0xcfd6dc,
-  teal: 0x19e6c8, black: 0x0b0f12, wood: 0x7a4a2a, leaf: 0x2f9e4a, roof: 0x0e8f7c, skin: 0xf2c79b, sea: 0x127a8f };
+const C = { sand: 0xe8d39a, grass: 0x5cc466, dirt: 0x8a5a35, path: 0xa4adb3, stone: 0x36414a, trim: 0xd9dfe4,
+  teal: 0x19e6c8, black: 0x14191d, wood: 0x8a5532, leaf: 0x34a853, roof: 0x0e8f7c, skin: 0xf2c79b };
 const mats = {};
-const mat = c => mats[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: c === C.trim ? 0.35 : 0.8,
-  metalness: c === C.trim ? 0.6 : 0, emissive: c === C.teal ? c : 0, emissiveIntensity: 0.35 });
-const box = new THREE.BoxGeometry(1, 1, 1);
-const mesh = (w, h, d, c) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c)); m.castShadow = m.receiveShadow = true; return m; };
+const mat = c => mats[c] ??= new THREE.MeshStandardMaterial({ color: c, roughness: c === C.trim ? 0.3 : 0.7,
+  metalness: c === C.trim ? 0.7 : 0, emissive: c === C.teal ? c : 0, emissiveIntensity: 0.35 });
+const rbox = (w, h, d) => new RoundedBoxGeometry(w, h, d, 2, Math.min(0.09, Math.min(w, h, d) * 0.25));
+const mesh = (w, h, d, c) => { const m = new THREE.Mesh(rbox(w, h, d), mat(c)); m.castShadow = m.receiveShadow = true; return m; };
 
 // the TIDE symbol mark, drawn on a canvas (same geometry as tide_mark.svg)
 function markTexture(size = 256) {
@@ -102,8 +118,22 @@ function markTexture(size = 256) {
   g.beginPath(); [[68, 86], [100, 86], [100, 104], [132, 104], [132, 136], [86, 136], [68, 118]].forEach(([x, y]) => g.lineTo(x, y)); g.fill();
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
-const MARK = markTexture();
-const markMat = new THREE.MeshStandardMaterial({ map: MARK, transparent: true, side: THREE.DoubleSide });
+const markMat = new THREE.MeshStandardMaterial({ map: markTexture(), transparent: true, side: THREE.DoubleSide });
+
+// tileable water normal map from integer-frequency sine waves (no external texture)
+function waterNormals(N = 256) {
+  const waves = [[3, 1, 0.0], [1, 4, 1.3], [5, -2, 2.1], [-2, 7, 0.7], [9, 3, 2.9], [4, -11, 1.9]];
+  const cv = Object.assign(document.createElement('canvas'), { width: N, height: N }), g = cv.getContext('2d');
+  const img = g.createImageData(N, N);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let dx = 0, dy = 0;
+    for (const [kx, ky, p] of waves) { const a = 2 * Math.PI * (kx * x + ky * y) / N + p, s = Math.cos(a) / Math.hypot(kx, ky); dx += kx * s; dy += ky * s; }
+    const nx = -dx * 0.08, ny = -dy * 0.08, l = Math.hypot(nx, ny, 1), i = (y * N + x) * 4;
+    img.data[i] = (nx / l * 0.5 + 0.5) * 255; img.data[i + 1] = (ny / l * 0.5 + 0.5) * 255; img.data[i + 2] = (1 / l * 0.5 + 0.5) * 255; img.data[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
 
 function label(text) {
   const cv = Object.assign(document.createElement('canvas'), { width: 512, height: 112 }), g = cv.getContext('2d');
@@ -111,7 +141,8 @@ function label(text) {
   g.beginPath(); g.roundRect(4, 4, 504, 104, 18); g.fill(); g.stroke();
   g.fillStyle = '#e8f6f4'; g.font = 'bold 44px ui-monospace,Consolas,monospace'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(text, 256, 58);
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv) }));
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, fog: false }));
   s.scale.set(9, 2, 1); return s;
 }
 
@@ -154,9 +185,13 @@ for (const [x, z] of [[-15, 7], [16, -4], [-7, 15], [15, 8], [-13, -11], [5, -16
   put(x, b + 5, z, C.leaf);
 }
 {
-  const m4 = new THREE.Matrix4();
-  for (const [c, list] of Object.entries(vox)) {
-    const im = new THREE.InstancedMesh(box, mat(+c), list.length);
+  // skip voxels hidden on all six sides: bevelled boxes cost more vertices, and these are never seen
+  const filled = new Set(Object.values(vox).flat().map(p => p.join()));
+  const hidden = ([x, y, z]) => [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].every(([a, b, c]) => filled.has([x + a, y + b, z + c].join()));
+  const unit = rbox(1, 1, 1), m4 = new THREE.Matrix4();
+  for (const [c, all] of Object.entries(vox)) {
+    const list = all.filter(p => !hidden(p));
+    const im = new THREE.InstancedMesh(unit, mat(+c), list.length);
     list.forEach((p, i) => im.setMatrixAt(i, m4.makeTranslation(p[0], p[1], p[2])));
     im.castShadow = im.receiveShadow = true;
     scene.add(im);
@@ -165,7 +200,7 @@ for (const [x, z] of [[-15, 7], [16, -4], [-7, 15], [15, 8], [-13, -11], [5, -16
 
 // banner on the keep + waving flags on the towers
 const banner = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 4.2), markMat);
-banner.position.set(0, 8.5, 3.52); scene.add(banner);
+banner.position.set(0, 8.5, 3.58); scene.add(banner);
 const flags = [];
 for (const sx of [-8, 8]) for (const sz of [-8, 8]) {
   const pole = mesh(0.2, 4, 0.2, C.trim); pole.position.set(sx, 16.5, sz); scene.add(pole);
@@ -182,42 +217,14 @@ new GLTFLoader().load('tide_coin.glb?v=3', g => {
 });
 const glow = new THREE.PointLight(0x19e6c8, 60, 30); glow.position.set(0, 17, 0); scene.add(glow);
 
-// ---------- the sea: a grid of bobbing blocks ----------
-const SEA = [];
-for (let x = -64; x <= 64; x += 2) for (let z = -64; z <= 64; z += 2) { const d = Math.hypot(x, z); if (d > R - 2) SEA.push([x, z, d]); }
-const sea = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1, 2),
-  new THREE.MeshStandardMaterial({ color: C.sea, roughness: 0.25, metalness: 0.1 }), SEA.length);
-sea.receiveShadow = true; scene.add(sea);
-const wave = (x, z, d, t) => 0.35 * Math.sin(t * 1.2 + x * 0.25 + z * 0.18) + 0.2 * Math.sin(t * 0.7 - d * 0.3);
-
-// ---------- day / night ----------
-const starPos = [];
-for (let i = 0; i < 1500; i++) {
-  const u = Math.random() * Math.PI * 2, v = Math.random() * 0.45 * Math.PI;
-  starPos.push(Math.cos(u) * Math.cos(v) * 180, Math.sin(v) * 180 + 5, Math.sin(u) * Math.cos(v) * 180);
-}
-const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3)),
-  new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, transparent: true, opacity: 0, fog: false }));
-const moon = new THREE.Mesh(new THREE.BoxGeometry(7, 7, 7), new THREE.MeshBasicMaterial({ color: 0xe8eeff, transparent: true, opacity: 0, fog: false }));
-moon.position.set(60, 70, -90); moon.rotation.set(0.4, 0.6, 0);
-scene.add(stars, moon);
-const DAY = { sky: new THREE.Color(0xcfeeff), gnd: new THREE.Color(0x2a4a3a), hemi: 1.3, sun: new THREE.Color(0xfff1d6), sunI: 2.6,
-  fog: new THREE.Color(0x9cc9d9), sea: new THREE.Color(0x1592a8), pos: new THREE.Vector3(-40, 60, 30) };
-const NIGHT = { sky: new THREE.Color(0x35507f), gnd: new THREE.Color(0x05080c), hemi: 0.35, sun: new THREE.Color(0x8fb0ff), sunI: 0.7,
-  fog: new THREE.Color(0x07141c), sea: new THREE.Color(0x0a3542), pos: new THREE.Vector3(40, 50, -30) };
-const lerp = THREE.MathUtils.lerp;
-function applyNight(k) {
-  hemi.color.lerpColors(DAY.sky, NIGHT.sky, k); hemi.groundColor.lerpColors(DAY.gnd, NIGHT.gnd, k); hemi.intensity = lerp(DAY.hemi, NIGHT.hemi, k);
-  sun.color.lerpColors(DAY.sun, NIGHT.sun, k); sun.intensity = lerp(DAY.sunI, NIGHT.sunI, k); sun.position.lerpVectors(DAY.pos, NIGHT.pos, k);
-  scene.fog.color.lerpColors(DAY.fog, NIGHT.fog, k); sea.material.color.lerpColors(DAY.sea, NIGHT.sea, k);
-  mat(C.teal).emissiveIntensity = 0.35 + 1.5 * k;
-  stars.material.opacity = moon.material.opacity = k;
-  document.body.style.setProperty('--night', k);
-}
-let nightTarget = new Date().getHours() < 6 || new Date().getHours() >= 19 ? 1 : 0, night = nightTarget;
-const setNight = on => { nightTarget = on ? 1 : 0; document.body.classList.toggle('night', on); };
-$('dn').onclick = () => setNight(!nightTarget);
-setNight(nightTarget === 1); applyNight(night);
+// ---------- reflective sea ----------
+const water = new Water(new THREE.PlaneGeometry(600, 600), {
+  textureWidth: lowEnd ? 256 : 512, textureHeight: lowEnd ? 256 : 512, waterNormals: waterNormals(),
+  sunDirection: new THREE.Vector3(), sunColor: 0xffffff, waterColor: 0x0f6f80, distortionScale: 2.2, fog: true,
+});
+water.rotation.x = -Math.PI / 2; water.position.y = 0.2;
+water.material.uniforms.size.value = 6;
+scene.add(water);
 
 // ---------- citizens ----------
 function citizen(shirt) {
@@ -226,7 +233,7 @@ function citizen(shirt) {
   const torso = mesh(1, 1, 0.5, shirt); torso.position.y = 1.4; g.add(torso);
   const arms = [limb(shirt, -0.72, 1.85), limb(shirt, 0.72, 1.85)];
   const head = mesh(0.7, 0.7, 0.7, C.skin); head.position.y = 2.25; g.add(head);
-  for (const ex of [-0.15, 0.15]) { const e = mesh(0.1, 0.12, 0.02, C.black); e.position.set(ex, 2.32, 0.36); g.add(e); }
+  for (const ex of [-0.15, 0.15]) { const e = mesh(0.1, 0.12, 0.04, C.black); e.position.set(ex, 2.32, 0.36); g.add(e); }
   g.userData = { legs, arms }; scene.add(g); return g;
 }
 const people = [];
@@ -246,9 +253,8 @@ for (let i = 0; i < 3; i++) {
 
 // ---------- whale towers: real top-5 wallets ----------
 const towers = [];
-let data = null;
 fetch('data.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
-  data = d; blockNo = d.blockcount + Math.floor((Date.now() / 1000 - d.updated) / 60); showBlock();
+  blockNo = d.blockcount + Math.floor((Date.now() / 1000 - d.updated) / 60); showBlock();
   const top = d.richlist.slice(0, 5), max = top[0].balance;
   top.forEach((w, i) => {
     const a = i / 5 * Math.PI * 2 + 0.6, x = Math.cos(a) * 36, z = Math.sin(a) * 36, h = 4 + w.balance / max * 16;
@@ -282,6 +288,53 @@ function showPrice() { if (price) $('px').textContent = isEn() ? '$' + price.usd
 fetch('https://api.coingecko.com/api/v3/simple/price?ids=tidecoin&vs_currencies=usd,krw')
   .then(r => r.json()).then(j => { price = j.tidecoin; showPrice(); }).catch(() => {});
 
+// ---------- post-processing: ambient occlusion + bloom ----------
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+if (!lowEnd) {
+  const ao = new GTAOPass(scene, camera, innerWidth, innerHeight);
+  ao.updateGtaoMaterial({ radius: 1.2, distanceFallOff: 1, thickness: 1.5 });
+  ao.blendIntensity = 0.85;
+  composer.addPass(ao);
+}
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.25, 0.55, 0.9);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+// ---------- day / night ----------
+const starPos = [];
+for (let i = 0; i < 1500; i++) {
+  const u = Math.random() * Math.PI * 2, v = 0.05 + Math.random() * 0.45 * Math.PI;
+  starPos.push(Math.cos(u) * Math.cos(v) * 350, Math.sin(v) * 350, Math.sin(u) * Math.cos(v) * 350);
+}
+const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3)),
+  new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, transparent: true, opacity: 0, fog: false }));
+const moon = new THREE.Mesh(rbox(12, 12, 12), new THREE.MeshBasicMaterial({ color: 0xe8eeff, transparent: true, opacity: 0, fog: false }));
+moon.position.set(120, 150, -200); moon.rotation.set(0.4, 0.6, 0);
+scene.add(stars, moon);
+const col = h => new THREE.Color(h);
+const DAY = { top: col(0x2f8fd6), mid: col(0xbfe6f5), bot: col(0x8fc3d4), sky: col(0xcfeeff), gnd: col(0x2a4a3a), hemi: 0.9,
+  sun: col(0xfff1d6), sunI: 2.6, water: col(0x0f6f80), env: 0.5, bloom: 0.25, pos: new THREE.Vector3(-40, 60, 30) };
+const NIGHT = { top: col(0x01030a), mid: col(0x0a2636), bot: col(0x04121a), sky: col(0x35507f), gnd: col(0x05080c), hemi: 0.4,
+  sun: col(0x8fb0ff), sunI: 0.8, water: col(0x041c26), env: 0.12, bloom: 1.1, pos: new THREE.Vector3(40, 50, -30) };
+const lerp = THREE.MathUtils.lerp;
+function applyNight(k) {
+  const u = sky.material.uniforms, w = water.material.uniforms;
+  u.top.value.lerpColors(DAY.top, NIGHT.top, k); u.mid.value.lerpColors(DAY.mid, NIGHT.mid, k); u.bot.value.lerpColors(DAY.bot, NIGHT.bot, k);
+  scene.fog.color.copy(u.mid.value);
+  hemi.color.lerpColors(DAY.sky, NIGHT.sky, k); hemi.groundColor.lerpColors(DAY.gnd, NIGHT.gnd, k); hemi.intensity = lerp(DAY.hemi, NIGHT.hemi, k);
+  sun.color.lerpColors(DAY.sun, NIGHT.sun, k); sun.intensity = lerp(DAY.sunI, NIGHT.sunI, k); sun.position.lerpVectors(DAY.pos, NIGHT.pos, k);
+  w.waterColor.value.lerpColors(DAY.water, NIGHT.water, k); w.sunColor.value.copy(sun.color); w.sunDirection.value.copy(sun.position).normalize();
+  scene.environmentIntensity = lerp(DAY.env, NIGHT.env, k);
+  bloom.strength = lerp(DAY.bloom, NIGHT.bloom, k);
+  mat(C.teal).emissiveIntensity = 0.35 + 1.5 * k;
+  stars.material.opacity = moon.material.opacity = k;
+}
+let nightTarget = new Date().getHours() < 6 || new Date().getHours() >= 19 ? 1 : 0, night = nightTarget;
+const setNight = on => { nightTarget = on ? 1 : 0; document.body.classList.toggle('night', on); };
+$('dn').onclick = () => setNight(!nightTarget);
+setNight(nightTarget === 1); applyNight(night);
+
 // ---------- picking whale towers ----------
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), tip = $('tip');
 let downAt = null;
@@ -300,13 +353,12 @@ renderer.domElement.addEventListener('pointerup', e => {
 });
 
 // ---------- loop ----------
-const m4 = new THREE.Matrix4(), clock = new THREE.Clock();
+const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-  SEA.forEach(([x, z, d], i) => sea.setMatrixAt(i, m4.makeTranslation(x, -0.2 + wave(x, z, d, t), z)));
-  sea.instanceMatrix.needsUpdate = true;
-  if (coin) { coin.rotation.y = t * 0.8; coin.position.y = 18 + Math.sin(t * 1.5) * 0.4; }
   if (Math.abs(night - nightTarget) > 0.001) { night += (nightTarget - night) * Math.min(1, dt * 2.5); applyNight(night); }
+  water.material.uniforms.time.value += dt * 0.5;
+  if (coin) { coin.rotation.y = t * 0.8; coin.position.y = 18 + Math.sin(t * 1.5) * 0.4; }
   glow.intensity = (50 + Math.sin(t * 2) * 15) * (1 + 1.5 * night);
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 2.5 + i) * 0.35; });
   for (const p of people) {
@@ -320,8 +372,7 @@ renderer.setAnimationLoop(() => {
   }
   for (const o of boats) {
     o.a += dt * 0.05;
-    const x = Math.cos(o.a) * o.r, z = Math.sin(o.a) * o.r;
-    o.b.position.set(x, 0.6 + wave(x, z, o.r, t), z);
+    o.b.position.set(Math.cos(o.a) * o.r, 0.45 + Math.sin(t * 1.5 + o.r) * 0.12, Math.sin(o.a) * o.r);
     o.b.rotation.set(Math.sin(t + o.a) * 0.06, -o.a, Math.sin(t * 1.3 + o.r) * 0.05);
   }
   for (let i = falling.length - 1; i >= 0; i--) {
@@ -329,9 +380,12 @@ renderer.setAnimationLoop(() => {
     if (f.m.position.y <= f.y) { f.m.position.y = f.y; f.m.rotation.y = 0; falling.splice(i, 1); }
   }
   controls.update();
-  renderer.render(scene, camera);
+  composer.render();
 });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
+});
 
 setLang(localStorage.lang ? localStorage.lang === 'en' : !navigator.language.startsWith('ko'));
 </script>
