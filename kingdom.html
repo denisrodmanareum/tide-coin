@@ -6,9 +6,12 @@
 <title>TIDE KINGDOM</title>
 <link rel="icon" href="tide_mark.svg" type="image/svg+xml">
 <style>
+  html { background:linear-gradient(#3a9ad9 0%, #8fd0f0 60%, #f6e2b8 100%); }
   html, body { margin:0; height:100%; overflow:hidden; color:#e8f6f4;
-    background:linear-gradient(#06131c 0%, #0d3a4c 55%, #f0a868 100%);
     font:15px/1.5 "Pretendard","Segoe UI",system-ui,sans-serif; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; opacity:var(--night, 0);
+    background:linear-gradient(#01030a 0%, #041220 60%, #0a2636 100%); }
+  body.night .d, body:not(.night) .n { display:none; }
   body.en .ko, body:not(.en) .en { display:none !important; }
   canvas { display:block; touch-action:none; }
   .hud { position:fixed; left:16px; top:16px; max-width:340px; background:rgba(3,8,10,.72); border:1px solid #15282c;
@@ -35,6 +38,7 @@
   <p><span class="ko">드래그 회전 · 휠/핀치 확대 · 고래 탑 클릭 시 지갑 조회</span><span class="en">Drag to orbit · scroll/pinch to zoom · click a whale tower to open its wallet</span></p>
 </div>
 <div class="top">
+  <button id="dn" type="button"><span class="d">🌙 <span class="ko">밤</span><span class="en">Night</span></span><span class="n">☀️ <span class="ko">낮</span><span class="en">Day</span></span></button>
   <button id="lang" type="button"><span class="ko">EN</span><span class="en">한국어</span></button>
   <a class="btn" href="./">← TIDE COIN</a>
 </div>
@@ -71,7 +75,8 @@ const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 8, 0);
 Object.assign(controls, { enableDamping: true, autoRotate: true, autoRotateSpeed: 0.5, maxPolarAngle: Math.PI * 0.47, minDistance: 18, maxDistance: 130 });
 
-scene.add(new THREE.HemisphereLight(0xbfe9ff, 0x1d3038, 1.2));
+const hemi = new THREE.HemisphereLight(0xbfe9ff, 0x1d3038, 1.2);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xffd6a0, 2.4);
 sun.position.set(-40, 60, 30);
 sun.castShadow = true;
@@ -185,6 +190,35 @@ const sea = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1, 2),
 sea.receiveShadow = true; scene.add(sea);
 const wave = (x, z, d, t) => 0.35 * Math.sin(t * 1.2 + x * 0.25 + z * 0.18) + 0.2 * Math.sin(t * 0.7 - d * 0.3);
 
+// ---------- day / night ----------
+const starPos = [];
+for (let i = 0; i < 1500; i++) {
+  const u = Math.random() * Math.PI * 2, v = Math.random() * 0.45 * Math.PI;
+  starPos.push(Math.cos(u) * Math.cos(v) * 180, Math.sin(v) * 180 + 5, Math.sin(u) * Math.cos(v) * 180);
+}
+const stars = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3)),
+  new THREE.PointsMaterial({ color: 0xffffff, size: 0.9, transparent: true, opacity: 0, fog: false }));
+const moon = new THREE.Mesh(new THREE.BoxGeometry(7, 7, 7), new THREE.MeshBasicMaterial({ color: 0xe8eeff, transparent: true, opacity: 0, fog: false }));
+moon.position.set(60, 70, -90); moon.rotation.set(0.4, 0.6, 0);
+scene.add(stars, moon);
+const DAY = { sky: new THREE.Color(0xcfeeff), gnd: new THREE.Color(0x2a4a3a), hemi: 1.3, sun: new THREE.Color(0xfff1d6), sunI: 2.6,
+  fog: new THREE.Color(0x9cc9d9), sea: new THREE.Color(0x1592a8), pos: new THREE.Vector3(-40, 60, 30) };
+const NIGHT = { sky: new THREE.Color(0x35507f), gnd: new THREE.Color(0x05080c), hemi: 0.35, sun: new THREE.Color(0x8fb0ff), sunI: 0.7,
+  fog: new THREE.Color(0x07141c), sea: new THREE.Color(0x0a3542), pos: new THREE.Vector3(40, 50, -30) };
+const lerp = THREE.MathUtils.lerp;
+function applyNight(k) {
+  hemi.color.lerpColors(DAY.sky, NIGHT.sky, k); hemi.groundColor.lerpColors(DAY.gnd, NIGHT.gnd, k); hemi.intensity = lerp(DAY.hemi, NIGHT.hemi, k);
+  sun.color.lerpColors(DAY.sun, NIGHT.sun, k); sun.intensity = lerp(DAY.sunI, NIGHT.sunI, k); sun.position.lerpVectors(DAY.pos, NIGHT.pos, k);
+  scene.fog.color.lerpColors(DAY.fog, NIGHT.fog, k); sea.material.color.lerpColors(DAY.sea, NIGHT.sea, k);
+  mat(C.teal).emissiveIntensity = 0.35 + 1.5 * k;
+  stars.material.opacity = moon.material.opacity = k;
+  document.body.style.setProperty('--night', k);
+}
+let nightTarget = new Date().getHours() < 6 || new Date().getHours() >= 19 ? 1 : 0, night = nightTarget;
+const setNight = on => { nightTarget = on ? 1 : 0; document.body.classList.toggle('night', on); };
+$('dn').onclick = () => setNight(!nightTarget);
+setNight(nightTarget === 1); applyNight(night);
+
 // ---------- citizens ----------
 function citizen(shirt) {
   const g = new THREE.Group(), limb = (c, x, y) => { const p = new THREE.Group(); const m = mesh(0.42, 0.9, 0.42, c); m.position.y = -0.45; p.add(m); p.position.set(x, y, 0); g.add(p); return p; };
@@ -272,7 +306,8 @@ renderer.setAnimationLoop(() => {
   SEA.forEach(([x, z, d], i) => sea.setMatrixAt(i, m4.makeTranslation(x, -0.2 + wave(x, z, d, t), z)));
   sea.instanceMatrix.needsUpdate = true;
   if (coin) { coin.rotation.y = t * 0.8; coin.position.y = 18 + Math.sin(t * 1.5) * 0.4; }
-  glow.intensity = 50 + Math.sin(t * 2) * 15;
+  if (Math.abs(night - nightTarget) > 0.001) { night += (nightTarget - night) * Math.min(1, dt * 2.5); applyNight(night); }
+  glow.intensity = (50 + Math.sin(t * 2) * 15) * (1 + 1.5 * night);
   flags.forEach((f, i) => { f.rotation.y = Math.sin(t * 2.5 + i) * 0.35; });
   for (const p of people) {
     p.a += p.v * dt * 0.4;
