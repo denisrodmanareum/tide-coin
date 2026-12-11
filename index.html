@@ -135,6 +135,7 @@
   #flip .b { transform:rotateY(180deg); background:#0b0f12; display:grid; place-items:center; font:800 13px ui-monospace,Consolas,monospace; color:var(--teal); }
   .beachbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; font:12px ui-monospace,Consolas,monospace; color:var(--dim); padding:6px 0 0; }
   .beachbar b { color:var(--teal); }
+  .visits { font:14px ui-monospace,Consolas,monospace; color:var(--ink); } .visits b { color:var(--teal); font-size:18px; }
   @media (prefers-reduced-motion: reduce) { .reveal { opacity:1; transform:none; transition:none; } .ticker .track { animation:none; } .sig .track i { transition:none; } }
   @media (max-width:860px) { header { grid-template-columns:1fr; padding-top:24px; } nav .links { display:none; }
     .sig .row { grid-template-columns:110px 1fr 70px; font-size:12px; } .kingdom { height:340px; } }
@@ -453,6 +454,8 @@
 </section>
 
 <footer>
+  <p class="visits" id="visits" hidden>👀 <span class="ko">오늘</span><span class="en">Today</span> <b id="vDay">-</b> · <span class="ko">누적 방문</span><span class="en">Total visits</span> <b id="vAll">-</b>
+    <span class="note"><span class="ko">(브라우저당 하루 1회, 한국 시간 기준 · 외부 카운터 Abacus 사용)</span><span class="en">(once per browser per day, Korean time · counted by Abacus, an external counter)</span></span></p>
   <p class="ko">이 사이트는 Tidecoin 프로젝트와 무관한 비공식 팬페이지로, 정보 제공만을 목적으로 합니다. 암호화폐 거래는 큰 위험을 수반하며 이 페이지는 투자 권유가 아닙니다. 시세는 CoinGecko, 네트워크·랭킹은 explorer.tidecoin.org 데이터입니다. 3D 코인은 심볼마크로 직접 제작했습니다.</p>
   <p class="en">This is an unofficial fan page, not affiliated with the Tidecoin project, for information only. Trading crypto involves substantial risk; nothing here is investment advice. Prices from CoinGecko; network and rich list from explorer.tidecoin.org. The 3D coin is built from the symbol mark.</p>
 </footer>
@@ -1031,6 +1034,24 @@ function aquarium() {
     taps = taps.filter(x => now - x < 2500).concat(now);
     if (taps.length >= 5) { taps = []; party(); }
   });
+})();
+
+// ---- visitor counter: one hit per browser per KST day; hidden if the counter service is down ----
+// ponytail: public keyless counter, so anyone could inflate it; move to GoatCounter or similar if exact numbers matter
+(async () => {
+  const NS = 'https://abacus.jasoncameron.dev/', ID = '/v1978f30b574fcde0/', day = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  const fresh = localStorage.visitDay !== day && !navigator.webdriver;
+  const read = async key => {
+    const r = await fetch(NS + (fresh ? 'hit' : 'get') + ID + key);
+    if (r.status === 404) return 0;   // nobody counted yet
+    if (!r.ok) throw r.status;
+    return (await r.json()).value;
+  };
+  try {
+    const [all, today] = await Promise.all([read('total'), read('d' + day)]);
+    if (fresh) localStorage.visitDay = day;
+    $('vAll').textContent = num(all); $('vDay').textContent = num(today); $('visits').hidden = false;
+  } catch (e) { /* counter unavailable: leave the line hidden */ }
 })();
 
 setLang(localStorage.lang ? localStorage.lang === 'en' : !navigator.language.startsWith('ko'));
